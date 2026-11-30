@@ -356,6 +356,12 @@ export const ApplicationModal: React.FC = () => {
       }
     }
 
+    if (fileToUpload.size > 4.5 * 1024 * 1024 && storageMode !== 'local_storage') {
+      showToast(`Document "${file.name}" (${(fileToUpload.size / (1024 * 1024)).toFixed(1)} MB) exceeds Vercel's 4.5 MB cloud limit. Please choose a smaller file.`);
+      if (e.target) e.target.value = '';
+      return;
+    }
+
     await executeResumeUpload(fileToUpload);
     if (e.target) e.target.value = '';
   };
@@ -452,6 +458,12 @@ export const ApplicationModal: React.FC = () => {
       } catch (optErr) {
         console.warn('[Auto-Compress]:', optErr);
       }
+    }
+
+    if (fileToUpload.size > 4.5 * 1024 * 1024 && storageMode !== 'local_storage') {
+      showToast(`Document "${file.name}" (${(fileToUpload.size / (1024 * 1024)).toFixed(1)} MB) exceeds Vercel's 4.5 MB cloud limit. Please choose a smaller file.`);
+      if (e.target) e.target.value = '';
+      return;
     }
 
     await executeCoverUpload(fileToUpload);

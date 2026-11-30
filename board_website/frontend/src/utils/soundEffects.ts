@@ -10,6 +10,7 @@ class SoundEffectsEngine {
   private isMuted: boolean = false;
   private volume: number = 0.7; // 0.0 to 1.0
   private listeners: Set<() => void> = new Set();
+  private hasUserInteracted: boolean = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -27,11 +28,23 @@ class SoundEffectsEngine {
       } catch {
         // LocalStorage blocked
       }
+
+      const unlockAudio = () => {
+        this.hasUserInteracted = true;
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+      };
+      window.addEventListener('pointerdown', unlockAudio, { passive: true });
+      window.addEventListener('keydown', unlockAudio, { passive: true });
     }
   }
 
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
+    if (!this.hasUserInteracted) return null; // Avoid starting AudioContext before user gesture
     if (!this.ctx) {
       const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtxClass) {

@@ -93,11 +93,12 @@ export async function compressPdf(
   scale = 1.3
 ): Promise<File> {
   const arrayBuffer = await file.arrayBuffer();
+  let sourcePdfDoc: PDFDocument | null = null;
 
   // Tier 1: Try pure structural compression via pdf-lib object streams
   try {
-    const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
-    const structurallyCompressed = await pdfDoc.save({ useObjectStreams: true });
+    sourcePdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+    const structurallyCompressed = await sourcePdfDoc.save({ useObjectStreams: true });
 
     // If structural compression brought it below 4.4MB, return immediately!
     if (structurallyCompressed.byteLength < 4.4 * 1024 * 1024) {
@@ -110,10 +111,20 @@ export async function compressPdf(
     console.warn('[PDFCompressor] Structural pass note:', err);
   }
 
-  // Tier 2: Render pages through PDF.js offscreen canvas and rebuild compact PDF
+  // Tier 2: Render pages through PDF.js offscreen canvas with per-page resilience
   try {
+    if (!sourcePdfDoc) {
+      sourcePdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+    }
+
     const uint8Array = new Uint8Array(arrayBuffer.slice(0));
-    const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
+    const loadingTask = pdfjsLib.getDocument({
+      data: uint8Array,
+      stopAtErrors: false,
+      cMapUrl: 'https://unpkg.com/pdfjs-dist@4.10.38/cmaps/',
+      cMapPacked: true,
+      standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@4.10.38/standard_fonts/',
+    });
     const pdf = await loadingTask.promise;
     const numPages = pdf.numPages;
 
@@ -121,33 +132,53 @@ export async function compressPdf(
       const newPdfDoc = await PDFDocument.create();
 
       for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const originalViewport = page.getViewport({ scale: 1.0 });
-        const renderViewport = page.getViewport({ scale: targetScale });
+        let pageAdded = false;
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.floor(renderViewport.width);
-        canvas.height = Math.floor(renderViewport.height);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return null;
+        try {
+          const page = await pdf.getPage(pageNum);
+          const originalViewport = page.getViewport({ scale: 1.0 });
+          const renderViewport = page.getViewport({ scale: targetScale });
 
-        // CRITICAL: Fill with pure white background so transparent PDF backgrounds don't become black in JPEG
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(renderViewport.width);
+          canvas.height = Math.floor(renderViewport.height);
+          const ctx = canvas.getContext('2d');
 
-        await page.render({ canvasContext: ctx, viewport: renderViewport } as any).promise;
+          if (ctx) {
+            // CRITICAL: Fill with pure white background so transparent PDF backgrounds don't become black in JPEG
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const jpegDataUrl = canvas.toDataURL('image/jpeg', targetQuality);
-        const jpegImage = await newPdfDoc.embedJpg(jpegDataUrl);
+            await page.render({ canvasContext: ctx, viewport: renderViewport } as any).promise;
 
-        // Standardize page geometry to original dimensions while embedding crisp raster
-        const newPage = newPdfDoc.addPage([originalViewport.width, originalViewport.height]);
-        newPage.drawImage(jpegImage, {
-          x: 0,
-          y: 0,
-          width: originalViewport.width,
-          height: originalViewport.height,
-        });
+            const jpegDataUrl = canvas.toDataURL('image/jpeg', targetQuality);
+            const jpegImage = await newPdfDoc.embedJpg(jpegDataUrl);
+
+            // Standardize page geometry to original dimensions while embedding crisp raster
+            const newPage = newPdfDoc.addPage([originalViewport.width, originalViewport.height]);
+            newPage.drawImage(jpegImage, {
+              x: 0,
+              y: 0,
+              width: originalViewport.width,
+              height: originalViewport.height,
+            });
+            pageAdded = true;
+          }
+        } catch (pageErr) {
+          // If a page encounters a font issue (e.g. isType3Font) or operator error, fallback to direct copy
+          console.warn(`[PDFCompressor] Page ${pageNum} canvas note (falling back to direct page copy):`, pageErr);
+        }
+
+        // Resilient fallback: If canvas rendering failed for this specific page, copy it directly from source PDF!
+        if (!pageAdded && sourcePdfDoc) {
+          try {
+            const [copiedPage] = await newPdfDoc.copyPages(sourcePdfDoc, [pageNum - 1]);
+            newPdfDoc.addPage(copiedPage);
+            pageAdded = true;
+          } catch (copyErr) {
+            console.warn(`[PDFCompressor] Failed to copy page ${pageNum}:`, copyErr);
+          }
+        }
       }
 
       return newPdfDoc.save({ useObjectStreams: true });
