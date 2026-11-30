@@ -133,7 +133,10 @@ exports.checkDriveFile = async (req, res, next) => {
           const files = searchRes.data.files || [];
           if (files.length > 0) {
             const found = files[0];
-            const webViewLink = found.webViewLink || `https://drive.google.com/file/d/${found.id}/view`;
+            let webViewLink = found.webViewLink || `https://drive.google.com/file/d/${found.id}/view`;
+            if (found.name && !webViewLink.includes('name=')) {
+              webViewLink = webViewLink.includes('?') ? `${webViewLink}&name=${encodeURIComponent(found.name)}` : `${webViewLink}?name=${encodeURIComponent(found.name)}`;
+            }
             return res.json({
               exists: true,
               file: {
@@ -372,12 +375,20 @@ exports.uploadDocument = async (req, res, next) => {
       throw new Error('Google Drive upload did not return a valid file link');
     }
 
-    // Save ONLY the Google Drive view link (string) into Turso SQLite
+    const docName = saved.name || originalName || (type.includes('cover') ? 'cover_letter.pdf' : 'resume.pdf');
+    let fullPath = saved.fullPath;
+    if (fullPath && fullPath.startsWith('http') && !fullPath.includes('name=')) {
+      fullPath = fullPath.includes('?')
+        ? `${fullPath}&name=${encodeURIComponent(docName)}`
+        : `${fullPath}?name=${encodeURIComponent(docName)}`;
+    }
+
+    // Save Google Drive view link with filename into Turso SQLite
     if (appId) {
       const isCover = type === 'cover_letter' || type === 'cover_letters' || type === 'cover_letter_path';
       const col = isCover ? 'cover_letter_path' : 'resume_path';
       try {
-        db.prepare(`UPDATE applications SET ${col} = ? WHERE id = ?`).run(saved.fullPath, appId);
+        db.prepare(`UPDATE applications SET ${col} = ? WHERE id = ?`).run(fullPath, appId);
       } catch (dbErr) {
         console.warn(`[Database] Note updating ${col} for app ${appId}:`, dbErr.message);
       }
@@ -394,10 +405,10 @@ exports.uploadDocument = async (req, res, next) => {
 
     return res.json({
       ok: 1,
-      fullPath: saved.fullPath,
-      path: saved.fullPath,
-      relativePath: saved.relativePath || saved.fullPath,
-      name: saved.name || originalName,
+      fullPath,
+      path: fullPath,
+      relativePath: saved.relativePath || fullPath,
+      name: docName,
       size: saved.size || fileBuffer.length,
       ext: saved.ext,
       isGoogleDrive: true,

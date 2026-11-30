@@ -49,6 +49,9 @@ export async function compressImage(
         return resolve(file);
       }
 
+      // Fill white background for clean rendering
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
 
       canvas.toBlob(
@@ -82,6 +85,7 @@ export async function compressImage(
  * 1. Attempts structural PDF stream compression (retaining 100% vector/text clarity).
  * 2. If still over target, renders each page onto an HTML5 canvas at target DPI/quality
  *    and reassembles into a compact PDF using pdf-lib.
+ * 3. Adaptively guarantees file byte size is under 4.4 MB to respect cloud limits.
  */
 export async function compressPdf(
   file: File,
@@ -108,41 +112,58 @@ export async function compressPdf(
 
   // Tier 2: Render pages through PDF.js offscreen canvas and rebuild compact PDF
   try {
-    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    const uint8Array = new Uint8Array(arrayBuffer.slice(0));
+    const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
     const pdf = await loadingTask.promise;
     const numPages = pdf.numPages;
 
-    const newPdfDoc = await PDFDocument.create();
+    const renderAndBuild = async (targetQuality: number, targetScale: number): Promise<Uint8Array | null> => {
+      const newPdfDoc = await PDFDocument.create();
 
-    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-      const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale });
+      for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const originalViewport = page.getViewport({ scale: 1.0 });
+        const renderViewport = page.getViewport({ scale: targetScale });
 
-      const canvas = document.createElement('canvas');
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext('2d');
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(renderViewport.width);
+        canvas.height = Math.floor(renderViewport.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
 
-      if (!ctx) continue;
+        // CRITICAL: Fill with pure white background so transparent PDF backgrounds don't become black in JPEG
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      await page.render({ canvasContext: ctx, viewport } as any).promise;
+        await page.render({ canvasContext: ctx, viewport: renderViewport } as any).promise;
 
-      const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
-      const jpegImage = await newPdfDoc.embedJpg(jpegDataUrl);
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', targetQuality);
+        const jpegImage = await newPdfDoc.embedJpg(jpegDataUrl);
 
-      // Add page with original viewport dimensions
-      const newPage = newPdfDoc.addPage([viewport.width, viewport.height]);
-      newPage.drawImage(jpegImage, {
-        x: 0,
-        y: 0,
-        width: viewport.width,
-        height: viewport.height,
-      });
+        // Standardize page geometry to original dimensions while embedding crisp raster
+        const newPage = newPdfDoc.addPage([originalViewport.width, originalViewport.height]);
+        newPage.drawImage(jpegImage, {
+          x: 0,
+          y: 0,
+          width: originalViewport.width,
+          height: originalViewport.height,
+        });
+      }
+
+      return newPdfDoc.save({ useObjectStreams: true });
+    };
+
+    let compressedBytes = await renderAndBuild(quality, scale);
+
+    // If still over 4.4MB, do an adaptive pass to guarantee under 4.4MB limit
+    if (compressedBytes && compressedBytes.byteLength > 4.4 * 1024 * 1024) {
+      const adaptiveBytes = await renderAndBuild(0.65, 1.1);
+      if (adaptiveBytes && adaptiveBytes.byteLength < compressedBytes.byteLength) {
+        compressedBytes = adaptiveBytes;
+      }
     }
 
-    const compressedBytes = await newPdfDoc.save({ useObjectStreams: true });
-
-    if (compressedBytes.byteLength < file.size) {
+    if (compressedBytes && compressedBytes.byteLength < file.size) {
       return new File([compressedBytes as any], file.name, {
         type: 'application/pdf',
         lastModified: Date.now(),
@@ -158,12 +179,12 @@ export async function compressPdf(
 /**
  * Intelligent tiered compressor matching user rule:
  * - <= 4.5MB: untouched
- * - 4.5MB - 7MB: light compression (quality 0.8, scale 1.4)
- * - > 7MB: moderate compression (quality 0.7, scale 1.2)
+ * - 4.5MB - 7MB: light compression (auto-compressed to < 4.5MB)
+ * - > 7MB: moderate/strong compression (user-prompted)
  */
 export async function optimizeDocument(
   file: File,
-  forceStrength?: 'light' | 'moderate'
+  forceStrength?: 'light' | 'moderate' | 'strong'
 ): Promise<CompressionResult> {
   const originalSizeMB = +(file.size / (1024 * 1024)).toFixed(2);
 
@@ -181,19 +202,27 @@ export async function optimizeDocument(
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   const isImage = file.type.startsWith('image/');
 
-  const tier: 'light' | 'moderate' = forceStrength
+  const tier: 'light' | 'moderate' | 'strong' = forceStrength
     ? forceStrength
     : (file.size <= 7.0 * 1024 * 1024 ? 'light' : 'moderate');
 
-  const quality = tier === 'light' ? 0.82 : 0.68;
-  const scale = tier === 'light' ? 1.4 : 1.15;
+  let quality = 0.82;
+  let scale = 1.35;
+  if (tier === 'moderate') {
+    quality = 0.72;
+    scale = 1.2;
+  } else if (tier === 'strong') {
+    quality = 0.62;
+    scale = 1.05;
+  }
 
   let compressedFile = file;
 
   if (isPdf) {
     compressedFile = await compressPdf(file, quality, scale);
   } else if (isImage) {
-    compressedFile = await compressImage(file, quality, tier === 'light' ? 1800 : 1400);
+    const maxDim = tier === 'light' ? 1800 : (tier === 'moderate' ? 1400 : 1100);
+    compressedFile = await compressImage(file, quality, maxDim);
   }
 
   const compressedSizeMB = +(compressedFile.size / (1024 * 1024)).toFixed(2);

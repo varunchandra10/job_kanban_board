@@ -379,13 +379,16 @@ class GoogleDriveStorageService extends BaseStorageService {
       });
     } catch (_) {}
 
-    const webViewLink = file.data.webViewLink || `https://drive.google.com/file/d/${file.data.id}/view`;
+    const rawLink = file.data.webViewLink || `https://drive.google.com/file/d/${file.data.id}/view`;
+    const webViewLink = rawLink.includes('?')
+      ? `${rawLink}&name=${encodeURIComponent(safeName)}`
+      : `${rawLink}?name=${encodeURIComponent(safeName)}`;
 
     return {
       fullPath: webViewLink,
       relativePath: webViewLink,
       path: webViewLink,
-      name: file.data.name,
+      name: file.data.name || safeName,
       size: parseInt(file.data.size || String(buffer.length), 10),
       ext: path.extname(safeName).toLowerCase(),
       fileId: file.data.id,

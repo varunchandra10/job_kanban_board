@@ -36,22 +36,21 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-const getDisplayFileName = (pathStr: string, fallback: string = 'Document') => {
+const getDisplayFileName = (pathStr: string, fallback: string = 'Document.pdf') => {
   if (!pathStr) return fallback;
-  if (pathStr.includes('drive.google.com') || pathStr.includes('docs.google.com')) {
-    return 'Google Drive Document';
-  }
   try {
-    const urlMatch = pathStr.match(/[?&]name=([^&]+)/);
+    const urlMatch = pathStr.match(/[?&#]name=([^&#]+)/);
     if (urlMatch) {
       return decodeURIComponent(urlMatch[1]);
     }
   } catch (_) {}
-  const clean = pathStr.split('?')[0];
+  const clean = pathStr.split('?')[0].split('#')[0];
   const parts = clean.split(/[/\\]/);
   const last = parts.pop();
-  if (last && last !== 'document-content' && last !== 'file-content') {
-    return last;
+  if (last && last !== 'document-content' && last !== 'file-content' && last !== 'view' && !last.startsWith('d-') && !last.startsWith('1')) {
+    if (last.includes('.')) {
+      return last;
+    }
   }
   return fallback;
 };
@@ -100,6 +99,8 @@ export const ApplicationModal: React.FC = () => {
   const [resumeVersionId, setResumeVersionId] = useState<number | null>(null);
   const [resumePath, setResumePath] = useState('');
   const [coverLetterPath, setCoverLetterPath] = useState('');
+  const [resumeFileName, setResumeFileName] = useState('');
+  const [coverFileName, setCoverFileName] = useState('');
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [localDocumentsDir, setLocalDocumentsDir] = useState<string>(() => {
@@ -118,14 +119,25 @@ export const ApplicationModal: React.FC = () => {
   } = useResumeDuplicateCheck({
     storageMode,
     onSelectSame: (info) => {
-      setResumePath(info.existingLink);
+      const link = info.existingLink;
+      const safeLink = (link.startsWith('http') && !link.includes('name='))
+        ? (link.includes('?') ? `${link}&name=${encodeURIComponent(info.fileName)}` : `${link}?name=${encodeURIComponent(info.fileName)}`)
+        : link;
+      setResumePath(safeLink);
+      setResumeFileName(info.fileName);
       showToast(`Linked existing "${info.fileName}" from Google Drive!`);
     },
     onSelectDifferent: async (renamedFile, newFileName) => {
       setIsUploadingResume(true);
+      setResumeFileName(newFileName);
       try {
         const res = await api.uploadDocument(renamedFile, 'resume', editingApp?.id, storageMode);
-        setResumePath(res.fullPath || res.path || newFileName);
+        const fullPath = res.fullPath || res.path || newFileName;
+        const safeFullPath = (fullPath.startsWith('http') && !fullPath.includes('name='))
+          ? (fullPath.includes('?') ? `${fullPath}&name=${encodeURIComponent(newFileName)}` : `${fullPath}?name=${encodeURIComponent(newFileName)}`)
+          : fullPath;
+        setResumePath(safeFullPath);
+        setResumeFileName(res.name || newFileName);
         showToast(`Uploaded as "${newFileName}" to Google Drive!`);
       } catch (err: any) {
         showToast(err.message || 'Failed to upload renamed resume');
@@ -210,6 +222,8 @@ export const ApplicationModal: React.FC = () => {
       setResumeVersionId(editingApp.resume_version_id || null);
       setResumePath(editingApp.resume_path || '');
       setCoverLetterPath(editingApp.cover_letter_path || '');
+      setResumeFileName(getDisplayFileName(editingApp.resume_path || '', 'Resume.pdf'));
+      setCoverFileName(getDisplayFileName(editingApp.cover_letter_path || '', 'Cover_Letter.pdf'));
     } else {
       setCompany(appPrefill?.company || '');
       setRole(appPrefill?.role || '');
@@ -235,12 +249,15 @@ export const ApplicationModal: React.FC = () => {
       setCustomTags(appPrefill?.custom_tags || '');
       setResumeVersionId(versions[0]?.id || null);
       setResumePath(versions[0]?.pdf_name || '');
+      setResumeFileName(versions[0]?.label || versions[0]?.pdf_name || '');
       setCoverLetterPath('');
+      setCoverFileName('');
     }
   }, [isAddAppOpen, editingApp, selectedCalDate, appPrefill]);
 
   const executeResumeUpload = async (file: File) => {
     setIsUploadingResume(true);
+    setResumeFileName(file.name);
     try {
       if (storageMode === 'g_drive') {
         if (!getStoredGoogleDriveToken()) {
@@ -289,7 +306,12 @@ export const ApplicationModal: React.FC = () => {
       }
 
       const res = await api.uploadDocument(file, 'resume', editingApp?.id, storageMode);
-      setResumePath(res.fullPath || res.path || file.name);
+      const fullPath = res.fullPath || res.path || file.name;
+      const safeFullPath = (fullPath.startsWith('http') && !fullPath.includes('name='))
+        ? (fullPath.includes('?') ? `${fullPath}&name=${encodeURIComponent(file.name)}` : `${fullPath}?name=${encodeURIComponent(file.name)}`)
+        : fullPath;
+      setResumePath(safeFullPath);
+      setResumeFileName(res.name || file.name);
       showToast(
         res.isGoogleDrive
           ? 'Resume uploaded to Google Drive!'
@@ -319,9 +341,9 @@ export const ApplicationModal: React.FC = () => {
     }
 
     let fileToUpload = file;
-    // If between 4.5MB and 7MB, lightly auto-compress
+    // If between 4.5MB and 7MB, lightly auto-compress to < 4.5MB
     if (sizeMB > 4.5 && sizeMB <= 7.0 && storageMode !== 'local_storage') {
-      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) for cloud upload...`);
+      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) to < 4.5 MB...`);
       try {
         const { optimizeDocument } = await import('../../utils/pdfCompressor');
         const opt = await optimizeDocument(file, 'light');
@@ -340,6 +362,7 @@ export const ApplicationModal: React.FC = () => {
 
   const executeCoverUpload = async (file: File) => {
     setIsUploadingCover(true);
+    setCoverFileName(file.name);
     try {
       if (storageMode === 'g_drive') {
         if (!getStoredGoogleDriveToken()) {
@@ -381,7 +404,12 @@ export const ApplicationModal: React.FC = () => {
       }
 
       const res = await api.uploadDocument(file, 'cover_letter', editingApp?.id, storageMode);
-      setCoverLetterPath(res.fullPath || res.path || file.name);
+      const fullPath = res.fullPath || res.path || file.name;
+      const safeFullPath = (fullPath.startsWith('http') && !fullPath.includes('name='))
+        ? (fullPath.includes('?') ? `${fullPath}&name=${encodeURIComponent(file.name)}` : `${fullPath}?name=${encodeURIComponent(file.name)}`)
+        : fullPath;
+      setCoverLetterPath(safeFullPath);
+      setCoverFileName(res.name || file.name);
       showToast(
         res.isGoogleDrive
           ? 'Cover letter uploaded to Google Drive!'
@@ -411,9 +439,9 @@ export const ApplicationModal: React.FC = () => {
     }
 
     let fileToUpload = file;
-    // If between 4.5MB and 7MB, lightly auto-compress
+    // If between 4.5MB and 7MB, lightly auto-compress to < 4.5MB
     if (sizeMB > 4.5 && sizeMB <= 7.0 && storageMode !== 'local_storage') {
-      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) for cloud upload...`);
+      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) to < 4.5 MB...`);
       try {
         const { optimizeDocument } = await import('../../utils/pdfCompressor');
         const opt = await optimizeDocument(file, 'light');
@@ -435,7 +463,10 @@ export const ApplicationModal: React.FC = () => {
     setIsCompressingDoc(true);
     try {
       const { optimizeDocument } = await import('../../utils/pdfCompressor');
-      const opt = await optimizeDocument(pendingOversizedDoc.file, 'moderate');
+      let opt = await optimizeDocument(pendingOversizedDoc.file, 'moderate');
+      if (opt.compressedSizeMB > 4.5) {
+        opt = await optimizeDocument(pendingOversizedDoc.file, 'strong');
+      }
       if (opt.compressedSizeMB > 4.5) {
         showToast(`Document is ${opt.compressedSizeMB} MB after compression (exceeds 4.5 MB limit). Please choose a smaller file.`);
         setPendingOversizedDoc(null);
@@ -1025,84 +1056,67 @@ export const ApplicationModal: React.FC = () => {
                     )}
 
                     {resumePath ? (
-                      <div className="space-y-1.5 p-2.5 rounded-lg bg-blue-50/60 dark:bg-blue-500/10 border border-blue-200/60 dark:border-blue-500/20 text-xs">
-                        <div className="flex items-center gap-2">
-                          <FileText size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                          <span className="truncate font-semibold text-slate-800 dark:text-slate-200 text-xs flex-1">
-                            {getDisplayFileName(resumePath, 'Resume Document')}
-                          </span>
-                          {storageMode === 'local_storage' && (
+                      <div className="p-2.5 rounded-lg bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-500/25">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-blue-700/40">
+                              <FileText size={16} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={resumeFileName || getDisplayFileName(resumePath, 'Resume.pdf')}>
+                                {resumeFileName || getDisplayFileName(resumePath, 'Resume.pdf')}
+                              </p>
+                              <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                <span className={`inline-flex items-center px-1.5 py-0.2 rounded font-medium ${
+                                  storageMode === 'local_storage'
+                                    ? 'bg-blue-100/80 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                                    : 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                }`}>
+                                  {storageMode === 'local_storage' ? 'Local Storage' : 'Google Drive'}
+                                </span>
+                                <span>•</span>
+                                <span>Resume Document</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {storageMode === 'local_storage' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.openLocalFolder();
+                                }}
+                                className="p-1.5 rounded-md text-slate-500 hover:text-blue-600 hover:bg-blue-100/60 dark:text-slate-400 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                                title="Open local storage folder in File Explorer"
+                              >
+                                <FolderOpen size={13} />
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={async () => {
-                                await api.openLocalFolder();
+                              onClick={() => {
+                                api.openDocument(resumePath);
                               }}
-                              className="p-1 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                              title="Open local storage folder in File Explorer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-100/80 hover:bg-blue-200/80 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+                              title="Preview / Open resume document"
                             >
-                              <FolderOpen size={13} />
+                              <span>Preview</span>
+                              <ExternalLink size={11} />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              api.openDocument(resumePath);
-                            }}
-                            className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 transition-colors cursor-pointer"
-                            title="Preview / Open in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResumePath('');
-                              setResumeVersionId(null);
-                            }}
-                            className="p-1 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
-                            title="Remove attached resume"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                        {storageMode === 'local_storage' ? (
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-blue-200/40 dark:border-blue-500/20 text-[10px] text-slate-500 dark:text-slate-400">
-                            <span className="truncate">Saved locally in resumes folder</span>
                             <button
                               type="button"
-                              onClick={async () => {
-                                await api.openLocalFolder();
+                              onClick={() => {
+                                setResumePath('');
+                                setResumeFileName('');
+                                setResumeVersionId(null);
                               }}
-                              className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0 cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
+                              title="Remove attached resume"
                             >
-                              <span>Open Folder</span>
-                              <FolderOpen size={10} />
+                              <Trash2 size={13} />
                             </button>
                           </div>
-                        ) : (
-                          resumePath.startsWith('http') && (
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-blue-200/40 dark:border-blue-500/20">
-                              <a
-                                href={sanitizeUrl(resumePath)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[10px] text-blue-600 dark:text-indigo-400 hover:underline truncate flex-1 font-mono"
-                                title={resumePath}
-                              >
-                                {resumePath}
-                              </a>
-                              <a
-                                href={sanitizeUrl(resumePath)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 shrink-0"
-                              >
-                                <span>View Link</span>
-                                <ExternalLink size={10} />
-                              </a>
-                            </div>
-                          )
-                        )}
+                        </div>
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
@@ -1148,81 +1162,66 @@ export const ApplicationModal: React.FC = () => {
                     </div>
 
                     {coverLetterPath ? (
-                      <div className="space-y-1.5 p-2.5 rounded-lg bg-purple-50/60 dark:bg-purple-500/10 border border-purple-200/60 dark:border-purple-500/20 text-xs">
-                        <div className="flex items-center gap-2">
-                          <FileText size={16} className="text-purple-600 dark:text-purple-400 shrink-0" />
-                          <span className="truncate font-semibold text-slate-800 dark:text-slate-200 text-xs flex-1">
-                            {getDisplayFileName(coverLetterPath, 'Cover Letter Document')}
-                          </span>
-                          {storageMode === 'local_storage' && (
+                      <div className="p-2.5 rounded-lg bg-purple-50/70 dark:bg-purple-500/10 border border-purple-200/80 dark:border-purple-500/25">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-200/60 dark:border-purple-700/40">
+                              <FileText size={16} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" title={coverFileName || getDisplayFileName(coverLetterPath, 'Cover_Letter.pdf')}>
+                                {coverFileName || getDisplayFileName(coverLetterPath, 'Cover_Letter.pdf')}
+                              </p>
+                              <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                <span className={`inline-flex items-center px-1.5 py-0.2 rounded font-medium ${
+                                  storageMode === 'local_storage'
+                                    ? 'bg-purple-100/80 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300'
+                                    : 'bg-emerald-100/80 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                }`}>
+                                  {storageMode === 'local_storage' ? 'Local Storage' : 'Google Drive'}
+                                </span>
+                                <span>•</span>
+                                <span>Cover Letter Document</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {storageMode === 'local_storage' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.openLocalFolder();
+                                }}
+                                className="p-1.5 rounded-md text-slate-500 hover:text-purple-600 hover:bg-purple-100/60 dark:text-slate-400 dark:hover:text-purple-400 transition-colors cursor-pointer"
+                                title="Open local storage folder in File Explorer"
+                              >
+                                <FolderOpen size={13} />
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={async () => {
-                                await api.openLocalFolder();
+                              onClick={() => {
+                                api.openDocument(coverLetterPath);
                               }}
-                              className="p-1 text-slate-500 hover:text-purple-600 dark:text-slate-400 dark:hover:text-purple-400 transition-colors cursor-pointer"
-                              title="Open local storage folder in File Explorer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-purple-700 dark:text-purple-300 bg-purple-100/80 hover:bg-purple-200/80 dark:bg-purple-900/40 dark:hover:bg-purple-900/60 transition-colors cursor-pointer"
+                              title="Preview / Open cover letter document"
                             >
-                              <FolderOpen size={13} />
+                              <span>Preview</span>
+                              <ExternalLink size={11} />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              api.openDocument(coverLetterPath);
-                            }}
-                            className="p-1 text-purple-600 hover:text-purple-800 dark:text-purple-400 transition-colors cursor-pointer"
-                            title="Preview / Open in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCoverLetterPath('')}
-                            className="p-1 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
-                            title="Remove attached cover letter"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                        {storageMode === 'local_storage' ? (
-                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-purple-200/40 dark:border-purple-500/20 text-[10px] text-slate-500 dark:text-slate-400">
-                            <span className="truncate">Saved locally in cover_letter folder</span>
                             <button
                               type="button"
-                              onClick={async () => {
-                                await api.openLocalFolder();
+                              onClick={() => {
+                                setCoverLetterPath('');
+                                setCoverFileName('');
                               }}
-                              className="inline-flex items-center gap-1 font-semibold text-purple-600 dark:text-purple-400 hover:underline shrink-0 cursor-pointer"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
+                              title="Remove attached cover letter"
                             >
-                              <span>Open Folder</span>
-                              <FolderOpen size={10} />
+                              <Trash2 size={13} />
                             </button>
                           </div>
-                        ) : (
-                          coverLetterPath.startsWith('http') && (
-                            <div className="flex items-center justify-between gap-2 pt-1 border-t border-purple-200/40 dark:border-purple-500/20">
-                              <a
-                                href={sanitizeUrl(coverLetterPath)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[10px] text-purple-600 dark:text-purple-400 hover:underline truncate flex-1 font-mono"
-                                title={coverLetterPath}
-                              >
-                                {coverLetterPath}
-                              </a>
-                              <a
-                                href={sanitizeUrl(coverLetterPath)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 shrink-0"
-                              >
-                                <span>View Link</span>
-                                <ExternalLink size={10} />
-                              </a>
-                            </div>
-                          )
-                        )}
+                        </div>
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
