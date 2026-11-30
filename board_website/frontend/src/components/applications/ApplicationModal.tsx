@@ -6,6 +6,7 @@ import { STAGES, COUNTRIES } from '../../utils/constants';
 import { ensureGoogleDriveToken, getStoredGoogleDriveToken } from '../../utils/googleAuth';
 import { useResumeDuplicateCheck } from '../../hooks/useResumeDuplicateCheck';
 import { sanitizeUrl, decryptClientSecret } from '../../utils/security';
+import { CompressConfirmModal } from '../common/CompressConfirmModal';
 import {
   Briefcase,
   Landmark,
@@ -104,6 +105,12 @@ export const ApplicationModal: React.FC = () => {
   const [localDocumentsDir, setLocalDocumentsDir] = useState<string>(() => {
     return typeof window !== 'undefined' ? (localStorage.getItem('job_tracker_custom_local_dir') || '') : '';
   });
+
+  const [pendingOversizedDoc, setPendingOversizedDoc] = useState<{
+    file: File;
+    type: 'resume' | 'cover_letter';
+  } | null>(null);
+  const [isCompressingDoc, setIsCompressingDoc] = useState(false);
 
   const {
     checkForDuplicate,
@@ -232,9 +239,7 @@ export const ApplicationModal: React.FC = () => {
     }
   }, [isAddAppOpen, editingApp, selectedCalDate, appPrefill]);
 
-  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const executeResumeUpload = async (file: File) => {
     setIsUploadingResume(true);
     try {
       if (storageMode === 'g_drive') {
@@ -246,7 +251,6 @@ export const ApplicationModal: React.FC = () => {
             showToast('Google Drive authorization required to upload cloud documents');
             setIsDriveModalOpen(true);
             setIsUploadingResume(false);
-            if (e.target) e.target.value = '';
             return;
           }
         }
@@ -255,7 +259,6 @@ export const ApplicationModal: React.FC = () => {
         const hasCollision = await checkForDuplicate(file, storageMode);
         if (hasCollision) {
           setIsUploadingResume(false);
-          if (e.target) e.target.value = '';
           return;
         }
       }
@@ -278,7 +281,6 @@ export const ApplicationModal: React.FC = () => {
           if (!picked) {
             showToast('Upload cancelled: No storage folder selected.');
             setIsUploadingResume(false);
-            if (e.target) e.target.value = '';
             return;
           }
           await api.setLocalFolder(picked);
@@ -300,15 +302,43 @@ export const ApplicationModal: React.FC = () => {
       showToast(err.message || 'Failed to upload resume');
     } finally {
       setIsUploadingResume(false);
-      if (e.target) e.target.value = '';
     }
   };
 
-
-
-  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const sizeMB = file.size / (1024 * 1024);
+
+    // If file > 7MB, prompt the user for compression before uploading
+    if (sizeMB > 7.0 && storageMode !== 'local_storage') {
+      setPendingOversizedDoc({ file, type: 'resume' });
+      if (e.target) e.target.value = '';
+      return;
+    }
+
+    let fileToUpload = file;
+    // If between 4.5MB and 7MB, lightly auto-compress
+    if (sizeMB > 4.5 && sizeMB <= 7.0 && storageMode !== 'local_storage') {
+      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) for cloud upload...`);
+      try {
+        const { optimizeDocument } = await import('../../utils/pdfCompressor');
+        const opt = await optimizeDocument(file, 'light');
+        if (opt.wasCompressed) {
+          fileToUpload = opt.file;
+          showToast(`Optimized ${opt.originalSizeMB} MB → ${opt.compressedSizeMB} MB (-${opt.ratio}%)`);
+        }
+      } catch (optErr) {
+        console.warn('[Auto-Compress]:', optErr);
+      }
+    }
+
+    await executeResumeUpload(fileToUpload);
+    if (e.target) e.target.value = '';
+  };
+
+  const executeCoverUpload = async (file: File) => {
     setIsUploadingCover(true);
     try {
       if (storageMode === 'g_drive') {
@@ -320,7 +350,6 @@ export const ApplicationModal: React.FC = () => {
             showToast('Google Drive authorization required to upload cloud documents');
             setIsDriveModalOpen(true);
             setIsUploadingCover(false);
-            if (e.target) e.target.value = '';
             return;
           }
         }
@@ -344,7 +373,6 @@ export const ApplicationModal: React.FC = () => {
           if (!picked) {
             showToast('Upload cancelled: No storage folder selected.');
             setIsUploadingCover(false);
-            if (e.target) e.target.value = '';
             return;
           }
           await api.setLocalFolder(picked);
@@ -366,7 +394,66 @@ export const ApplicationModal: React.FC = () => {
       showToast(err.message || 'Failed to upload cover letter');
     } finally {
       setIsUploadingCover(false);
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const sizeMB = file.size / (1024 * 1024);
+
+    // If file > 7MB, prompt the user for compression before uploading
+    if (sizeMB > 7.0 && storageMode !== 'local_storage') {
+      setPendingOversizedDoc({ file, type: 'cover_letter' });
       if (e.target) e.target.value = '';
+      return;
+    }
+
+    let fileToUpload = file;
+    // If between 4.5MB and 7MB, lightly auto-compress
+    if (sizeMB > 4.5 && sizeMB <= 7.0 && storageMode !== 'local_storage') {
+      showToast(`Optimizing ${file.name} (${sizeMB.toFixed(1)} MB) for cloud upload...`);
+      try {
+        const { optimizeDocument } = await import('../../utils/pdfCompressor');
+        const opt = await optimizeDocument(file, 'light');
+        if (opt.wasCompressed) {
+          fileToUpload = opt.file;
+          showToast(`Optimized ${opt.originalSizeMB} MB → ${opt.compressedSizeMB} MB (-${opt.ratio}%)`);
+        }
+      } catch (optErr) {
+        console.warn('[Auto-Compress]:', optErr);
+      }
+    }
+
+    await executeCoverUpload(fileToUpload);
+    if (e.target) e.target.value = '';
+  };
+
+  const handleConfirmCompress = async () => {
+    if (!pendingOversizedDoc) return;
+    setIsCompressingDoc(true);
+    try {
+      const { optimizeDocument } = await import('../../utils/pdfCompressor');
+      const opt = await optimizeDocument(pendingOversizedDoc.file, 'moderate');
+      if (opt.compressedSizeMB > 4.5) {
+        showToast(`Document is ${opt.compressedSizeMB} MB after compression (exceeds 4.5 MB limit). Please choose a smaller file.`);
+        setPendingOversizedDoc(null);
+        return;
+      }
+      showToast(`Compressed ${opt.originalSizeMB} MB → ${opt.compressedSizeMB} MB (-${opt.ratio}%)! Uploading...`);
+      const targetType = pendingOversizedDoc.type;
+      const targetFile = opt.file;
+      setPendingOversizedDoc(null);
+      if (targetType === 'resume') {
+        await executeResumeUpload(targetFile);
+      } else {
+        await executeCoverUpload(targetFile);
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Compression failed');
+    } finally {
+      setIsCompressingDoc(false);
     }
   };
 
@@ -1223,6 +1310,15 @@ export const ApplicationModal: React.FC = () => {
 
       {/* Duplicate Resume Prompt Modal for Google Drive */}
       {renderDuplicateModal(company, role)}
+
+      {/* Large File (> 7MB) Compression Confirmation Modal */}
+      <CompressConfirmModal
+        isOpen={Boolean(pendingOversizedDoc)}
+        onClose={() => setPendingOversizedDoc(null)}
+        file={pendingOversizedDoc?.file || null}
+        onConfirmCompress={handleConfirmCompress}
+        isCompressing={isCompressingDoc}
+      />
     </>
   );
 };

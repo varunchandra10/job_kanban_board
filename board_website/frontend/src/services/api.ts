@@ -104,6 +104,53 @@ function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
+let isDispatchingAuthExpired = false;
+
+export function triggerAuthExpired(message: string = 'Session expired. Please sign in again.') {
+  if (isDispatchingAuthExpired) return;
+  isDispatchingAuthExpired = true;
+  setTimeout(() => {
+    isDispatchingAuthExpired = false;
+  }, 4000);
+
+  try {
+    localStorage.setItem('logged_out', '1');
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    localStorage.removeItem('job_tracker_apps');
+    localStorage.removeItem('job_tracker_learnings');
+    localStorage.removeItem('job_tracker_profile');
+    localStorage.removeItem('job_tracker_quicklinks');
+    localStorage.removeItem('job_tracker_gamify');
+    localStorage.removeItem('gdrive_folder_id');
+  } catch (e) {
+    console.error('Failed to clear storage on auth expiration:', e);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('auth:expired', { detail: { message } }));
+  }
+}
+
+export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const nativeFetch = typeof window !== 'undefined' ? window.fetch : fetch;
+  const res = await nativeFetch(input, init);
+  if (res.status === 401) {
+    const urlStr = typeof input === 'string' ? input : (input as any)?.url || String(input);
+    const isAuthEndpoint =
+      urlStr.includes('/auth/login') ||
+      urlStr.includes('/auth/register') ||
+      urlStr.includes('/auth/forgot-password') ||
+      urlStr.includes('/auth/reset-password') ||
+      urlStr.includes('/portfolio/check-slug');
+
+    if (!isAuthEndpoint) {
+      triggerAuthExpired('Session expired. Please sign in again.');
+    }
+  }
+  return res;
+}
+
 let cachedFileToken: { token: string; expiresAt: number } | null = null;
 
 export const api = {
@@ -116,14 +163,14 @@ export const api = {
     versions: ResumeVersion[];
     settings: Record<string, string>;
   }> {
-    const res = await fetch(`${API_BASE}/state`, { headers: getAuthHeaders() });
+    const res = await apiFetch(`${API_BASE}/state`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   },
 
   // Applications
   async createApplication(data: Partial<Application>): Promise<Application> {
-    const res = await fetch(`${API_BASE}/applications`, {
+    const res = await apiFetch(`${API_BASE}/applications`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -133,7 +180,7 @@ export const api = {
   },
 
   async updateApplication(id: number, data: Partial<Application>): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/applications/${id}`, {
+    const res = await apiFetch(`${API_BASE}/applications/${id}`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -148,7 +195,7 @@ export const api = {
     if (gDriveToken) {
       headers['x-google-access-token'] = gDriveToken;
     }
-    const res = await fetch(`${API_BASE}/applications/${id}`, {
+    const res = await apiFetch(`${API_BASE}/applications/${id}`, {
       method: 'DELETE',
       headers,
     });
@@ -157,7 +204,7 @@ export const api = {
   },
 
   async moveApplication(id: number, stage: string, before?: number): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/applications/${id}/move`, {
+    const res = await apiFetch(`${API_BASE}/applications/${id}/move`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ stage, before }),
@@ -168,13 +215,13 @@ export const api = {
 
   // Learnings
   async getLearnings(): Promise<Learning[]> {
-    const res = await fetch(`${API_BASE}/learnings`, { headers: getAuthHeaders() });
+    const res = await apiFetch(`${API_BASE}/learnings`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   },
 
   async createLearning(data: Partial<Learning>): Promise<Learning> {
-    const res = await fetch(`${API_BASE}/learnings`, {
+    const res = await apiFetch(`${API_BASE}/learnings`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -184,7 +231,7 @@ export const api = {
   },
 
   async updateLearning(id: number, data: Partial<Learning>): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/learnings/${id}`, {
+    const res = await apiFetch(`${API_BASE}/learnings/${id}`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -194,7 +241,7 @@ export const api = {
   },
 
   async deleteLearning(id: number): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/learnings/${id}`, {
+    const res = await apiFetch(`${API_BASE}/learnings/${id}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     });
@@ -204,14 +251,14 @@ export const api = {
 
   async getGamification(): Promise<GamificationStats> {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const res = await fetch(`${API_BASE}/gamification?tz=${encodeURIComponent(tz)}`, { headers: getAuthHeaders() });
+    const res = await apiFetch(`${API_BASE}/gamification?tz=${encodeURIComponent(tz)}`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   },
 
   // Profile & Settings
   async updateProfile(data: Partial<UserProfile>): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/profile`, {
+    const res = await apiFetch(`${API_BASE}/profile`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -221,7 +268,7 @@ export const api = {
   },
 
   async createResumeVersion(label: string, region?: string): Promise<ResumeVersion> {
-    const res = await fetch(`${API_BASE}/versions`, {
+    const res = await apiFetch(`${API_BASE}/versions`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ label, region: region || '' }),
@@ -231,7 +278,7 @@ export const api = {
   },
 
   async updateResumeVersion(id: number, data: Partial<ResumeVersion> & { pdf_data?: string }): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/versions/${id}`, {
+    const res = await apiFetch(`${API_BASE}/versions/${id}`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -241,7 +288,7 @@ export const api = {
   },
 
   async deleteResumeVersion(id: number): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/versions/${id}`, {
+    const res = await apiFetch(`${API_BASE}/versions/${id}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     });
@@ -255,7 +302,7 @@ export const api = {
   },
 
   async fetchResumeVersionPdfBlob(id: number): Promise<Blob> {
-    const res = await fetch(`${API_BASE}/versions/${id}/pdf`, {
+    const res = await apiFetch(`${API_BASE}/versions/${id}/pdf`, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -278,7 +325,7 @@ export const api = {
   },
 
   async updateSetting(key: string, value: string): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/settings/${encodeURIComponent(key)}`, {
+    const res = await apiFetch(`${API_BASE}/settings/${encodeURIComponent(key)}`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify({ value }),
@@ -289,7 +336,7 @@ export const api = {
 
   async getDsaProgress(): Promise<DsaProblemProgress[]> {
     try {
-      const res = await fetch(`${API_BASE}/dsa/progress`, { headers: getAuthHeaders() });
+      const res = await apiFetch(`${API_BASE}/dsa/progress`, { headers: getAuthHeaders() });
       if (!res.ok) return [];
       return res.json();
     } catch {
@@ -299,7 +346,7 @@ export const api = {
 
   async saveDsaProgress(problem_id: string, status: string, notes?: string, tz?: string): Promise<{ ok: number; gamification?: GamificationStats }> {
     const userTz = tz || Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const res = await fetch(`${API_BASE}/dsa/progress`, {
+    const res = await apiFetch(`${API_BASE}/dsa/progress`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ problem_id, status, notes, tz: userTz }),
@@ -322,7 +369,7 @@ export const api = {
     earnedXP: number;
   }> {
     const userTz = tz || Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const res = await fetch(`${API_BASE}/dsa/review`, {
+    const res = await apiFetch(`${API_BASE}/dsa/review`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ problem_id, action, tz: userTz }),
@@ -336,7 +383,7 @@ export const api = {
     slug: string;
     message?: string;
   }> {
-    const res = await fetch(`${API_BASE}/portfolio/check-slug/${encodeURIComponent(slug)}`, {
+    const res = await apiFetch(`${API_BASE}/portfolio/check-slug/${encodeURIComponent(slug)}`, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -344,7 +391,7 @@ export const api = {
   },
 
   async getPublicPortfolio(slug: string): Promise<PublicPortfolioData> {
-    const res = await fetch(`${API_BASE}/portfolio/${encodeURIComponent(slug)}`);
+    const res = await apiFetch(`${API_BASE}/portfolio/${encodeURIComponent(slug)}`);
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
       throw new Error(errData.error || `HTTP ${res.status}`);
@@ -359,13 +406,13 @@ export const api = {
     serviceAccountReady: boolean;
     userEmail: string | null;
   }> {
-    const res = await fetch(`${API_BASE}/storage/status`, { headers: getAuthHeaders() });
+    const res = await apiFetch(`${API_BASE}/storage/status`, { headers: getAuthHeaders() });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   },
 
   async testDriveConnection(folderId: string): Promise<{ ok: number; message: string; folderName: string }> {
-    const res = await fetch(`${API_BASE}/storage/test-connection`, {
+    const res = await apiFetch(`${API_BASE}/storage/test-connection`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ folderId }),
@@ -376,7 +423,7 @@ export const api = {
   },
 
   async connectDriveFolder(folderId: string): Promise<{ ok: number; folderId: string }> {
-    const res = await fetch(`${API_BASE}/storage/connect-drive`, {
+    const res = await apiFetch(`${API_BASE}/storage/connect-drive`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ folderId }),
@@ -386,7 +433,7 @@ export const api = {
   },
 
   async shutdown(): Promise<{ ok: number; message: string }> {
-    const res = await fetch(`${API_BASE}/shutdown`, {
+    const res = await apiFetch(`${API_BASE}/shutdown`, {
       method: 'POST',
       headers: getAuthHeaders(),
     });
@@ -395,7 +442,7 @@ export const api = {
   },
 
   async login(email?: string, password?: string): Promise<{ ok: number; token: string; user: any }> {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await apiFetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -408,7 +455,7 @@ export const api = {
   },
 
   async googleAuth(payload: { credential?: string; accessToken?: string; profile?: { email: string; name?: string; picture?: string; sub?: string } }): Promise<{ ok: number; token: string; user: any }> {
-    const res = await fetch(`${API_BASE}/auth/google`, {
+    const res = await apiFetch(`${API_BASE}/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -421,7 +468,7 @@ export const api = {
   },
 
   async startDesktopGoogleAuth(): Promise<{ ok: number; sessionId: string; url: string }> {
-    const res = await fetch(`${API_BASE}/auth/google/desktop/start`);
+    const res = await apiFetch(`${API_BASE}/auth/google/desktop/start`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `HTTP ${res.status}`);
@@ -430,7 +477,7 @@ export const api = {
   },
 
   async pollDesktopGoogleAuth(sessionId: string): Promise<{ ok: number; ready: boolean; token?: string; user?: any; googleAccessToken?: string }> {
-    const res = await fetch(`${API_BASE}/auth/google/desktop/poll?sessionId=${encodeURIComponent(sessionId)}`);
+    const res = await apiFetch(`${API_BASE}/auth/google/desktop/poll?sessionId=${encodeURIComponent(sessionId)}`);
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `HTTP ${res.status}`);
@@ -439,7 +486,7 @@ export const api = {
   },
 
   async forgotPassword(email: string): Promise<{ ok: number; message: string }> {
-    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    const res = await apiFetch(`${API_BASE}/auth/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
@@ -452,7 +499,7 @@ export const api = {
   },
 
   async resetPassword(email: string, code: string, newPassword: string): Promise<{ ok: number; message: string; token: string; user: any }> {
-    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+    const res = await apiFetch(`${API_BASE}/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, code, newPassword }),
@@ -465,7 +512,7 @@ export const api = {
   },
 
   async logout(): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/auth/logout`, {
+    const res = await apiFetch(`${API_BASE}/auth/logout`, {
       method: 'POST',
       headers: getAuthHeaders(),
     });
@@ -474,7 +521,7 @@ export const api = {
   },
 
   async deleteDocument(appId: number, type: 'resume' | 'cover_letter', url?: string): Promise<{ ok: number }> {
-    const res = await fetch(`${API_BASE}/delete-document`, {
+    const res = await apiFetch(`${API_BASE}/delete-document`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ appId, type, url }),
@@ -543,8 +590,22 @@ export const api = {
       }
     }
 
+    let uploadFile = file;
+    // Auto-compress documents between 4.5 MB and 7 MB if not yet optimized
+    if (uploadFile.size > 4.5 * 1024 * 1024 && uploadFile.size <= 7.0 * 1024 * 1024 && activeMode !== 'local_storage') {
+      try {
+        const { optimizeDocument } = await import('../utils/pdfCompressor');
+        const opt = await optimizeDocument(uploadFile, 'light');
+        if (opt.wasCompressed && opt.file.size < uploadFile.size) {
+          uploadFile = opt.file;
+        }
+      } catch (optErr) {
+        console.warn('[uploadDocument] Auto-optimize fallback note:', optErr);
+      }
+    }
+
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', uploadFile);
     formData.append('type', type);
     formData.append('storageMode', activeMode);
     if (customLocalDir) {
@@ -567,13 +628,16 @@ export const api = {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/upload-document`, {
+      const res = await apiFetch(`${API_BASE}/upload-document`, {
         method: 'POST',
         headers,
         body: formData,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error(`File "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the Vercel 4.5 MB cloud upload limit. Please compress it or select a smaller document.`);
+        }
         if (res.status === 401 || (data.error && /invalid_token|invalid_grant|unauthorized/i.test(data.error))) {
           localStorage.removeItem('google_drive_access_token');
         }
@@ -630,7 +694,7 @@ export const api = {
     }
     const savedFolder = localStorage.getItem('gdrive_folder_id');
     try {
-      const res = await fetch(`${API_BASE}/check-drive-file`, {
+      const res = await apiFetch(`${API_BASE}/check-drive-file`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ fileName, type, folderId: savedFolder }),
@@ -650,7 +714,7 @@ export const api = {
       return cachedFileToken.token;
     }
     try {
-      const res = await fetch(`${API_BASE}/file-token`, {
+      const res = await apiFetch(`${API_BASE}/file-token`, {
         headers: getAuthHeaders(),
       });
       if (res.ok) {
@@ -689,7 +753,7 @@ export const api = {
       ? getApiEndpoint(cleanPath)
       : `${API_BASE}/file-content?path=${encodeURIComponent(cleanPath)}`;
 
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) {
@@ -757,7 +821,7 @@ export const api = {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/storage/local-info`, {
+      const res = await apiFetch(`${API_BASE}/storage/local-info`, {
         headers: getAuthHeaders(),
       });
       if (res.ok) {
@@ -797,7 +861,7 @@ export const api = {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/storage/open-local-folder`, {
+      const res = await apiFetch(`${API_BASE}/storage/open-local-folder`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -844,7 +908,7 @@ export const api = {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/storage/set-local-folder`, {
+      const res = await apiFetch(`${API_BASE}/storage/set-local-folder`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -961,7 +1025,7 @@ export const api = {
   async getWeeklyChest(tz?: string): Promise<WeeklyChestData> {
     const resolvedTz = tz || getUserTimezone();
     const tzParam = `?tz=${encodeURIComponent(resolvedTz)}`;
-    const res = await fetch(`${API_BASE}/weekly-chest/current${tzParam}`, {
+    const res = await apiFetch(`${API_BASE}/weekly-chest/current${tzParam}`, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -977,7 +1041,7 @@ export const api = {
     gamification?: any;
   }> {
     const resolvedTz = tz || getUserTimezone();
-    const res = await fetch(`${API_BASE}/weekly-chest/claim`, {
+    const res = await apiFetch(`${API_BASE}/weekly-chest/claim`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ tz: resolvedTz }),
@@ -988,7 +1052,7 @@ export const api = {
   },
 
   async getWeeklyChestVault(): Promise<WeeklyChestVaultData> {
-    const res = await fetch(`${API_BASE}/weekly-chest/vault`, {
+    const res = await apiFetch(`${API_BASE}/weekly-chest/vault`, {
       headers: getAuthHeaders(),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1001,7 +1065,7 @@ export const api = {
     target_study_minutes?: number;
     tz?: string;
   }): Promise<{ ok: number; message: string; targets: any }> {
-    const res = await fetch(`${API_BASE}/weekly-chest/targets`, {
+    const res = await apiFetch(`${API_BASE}/weekly-chest/targets`, {
       method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(targets),
@@ -1012,7 +1076,7 @@ export const api = {
   },
 
   async testStreakReminder(): Promise<{ ok: number; sent: number; totalChecked: number; message?: string }> {
-    const res = await fetch(`${API_BASE}/learnings/streak-reminder-check?force=true`, {
+    const res = await apiFetch(`${API_BASE}/learnings/streak-reminder-check?force=true`, {
       method: 'POST',
       headers: getAuthHeaders(),
     });

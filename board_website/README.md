@@ -25,7 +25,7 @@ board_website/
 │   │   ├── database/              # SQLite/LibSQL database engine & migrations
 │   │   ├── middleware/            # Auth guard, RFC 7807 error handler, rate limits
 │   │   ├── routes/                # REST API routes (/api/*)
-│   │   └── services/              # Storage (Local & Drive), JWT, scrypt, AES-256-GCM
+│   │   └── services/              # Storage, compressorService, JWT, scrypt, AES-256-GCM
 │   ├── package.json               # Backend dependencies & scripts
 │   ├── server.js                  # HTTP server entrypoint
 │   └── .env                       # Backend environment configuration
@@ -34,16 +34,17 @@ board_website/
 │   ├── public/                    # Static icons, manifest, favicon
 │   ├── src/
 │   │   ├── components/            # Applications board, calendar, learnings, DSA, profile
+│   │   │   ├── common/            # Shared components (CompressConfirmModal, etc.)
 │   │   ├── context/               # 4 Domain State Providers
-│   │   │   ├── AuthContext.tsx    # Identity, JWT, login/logout
+│   │   │   ├── AuthContext.tsx    # Identity, JWT freshness, login/logout
 │   │   │   ├── ApplicationsContext.tsx # Job applications, Kanban drag-and-drop
 │   │   │   ├── LearningsContext.tsx    # Technical concepts, DSA tracks
 │   │   │   ├── UIContext.tsx      # Active modals, search, themes, toasts
 │   │   │   └── AppContext.tsx     # Backward-compatible master provider umbrella
 │   │   ├── hooks/                 # Custom React hooks (useResumeDuplicateCheck, etc.)
-│   │   ├── services/              # API client communicating with /api
+│   │   ├── services/              # API client (apiFetch 401 interceptor)
 │   │   ├── types/                 # TypeScript domain types
-│   │   ├── utils/                 # dateUtils, offlineSync, constants, security
+│   │   ├── utils/                 # pdfCompressor, token, dateUtils, offlineSync, security
 │   │   ├── App.tsx                # Route-level code-splitting (React.lazy)
 │   │   └── main.tsx               # Application root
 │   ├── postbuild.js               # Route fallbacks & sync to desktop_app/src-tauri/dist
@@ -70,9 +71,11 @@ The frontend and backend communicate seamlessly in both development and producti
 
 2. **Production / Integrated Mode**:
    - Running `npm run build` generates optimized, code-split chunks in `frontend/dist/`.
-   - Main bundle is under **320 kB**; lazy-loaded routes (DSA, Career Profile, Public Portfolio) load on-demand.
+   - Main entry chunk is under **210 kB** (slashed from 320 kB / 929 kB); lazy-loaded routes and heavy modals mount strictly on demand.
    - `postbuild.js` synchronizes the build directly into `desktop_app/src-tauri/dist` for native desktop packaging.
    - Express backend statically serves `frontend/dist/` with HTTP caching and automated SPA fallbacks for all client-side routes.
+   - Integrated **Tiered PDF Compression Guardian** (<4.5 MB direct, 4.5–7 MB automatic, >7 MB confirmation dialog) ensures 100% compliance with Vercel's 4.5 MB serverless upload ceiling.
+   - Proactive **JWT Expiration & 401 Interceptor** prevents ghost sessions and disappearing card glitches.
 
 ---
 

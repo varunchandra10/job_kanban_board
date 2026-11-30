@@ -71,6 +71,13 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
   const [isDeleteAppModalOpen, setIsDeleteAppModalOpen] = useState<boolean>(false);
   const [isDeletingApp, setIsDeletingApp] = useState<boolean>(false);
 
+  // Reset in-memory applications when user logs out or session expires
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setApplications([]);
+    }
+  }, [isAuthenticated]);
+
   // Decrypt client-side at-rest secrets when loaded into memory from offline storage cache
   useEffect(() => {
     if (isAuthenticated && applications.some(a => a.portal_pass && a.portal_pass.startsWith('enc:v1:'))) {

@@ -75,8 +75,18 @@ function authMiddleware(req, res, next) {
     return next();
   }
 
+  // If a token was provided but failed verification (expired, invalid signature, or corrupted),
+  // immediately reject with 401 instead of silently degrading to guest mode with empty data.
+  if (token) {
+    return res.status(401).json({
+      error: 'Session expired. Please sign in again.',
+      code: 'TOKEN_EXPIRED',
+      loggedOut: true
+    });
+  }
+
   // Read-only calls when logged out / unauthenticated:
-  // Allow them to proceed with req.user = null so controllers return empty/zero data
+  // Allow them to proceed with req.user = null so controllers return empty/zero data only when NO token was provided
   const readOnlyPaths = [
     '/api/state', '/api/learnings', '/api/gamification', '/api/storage/status', '/api/storage/local-info', '/api/dsa/progress',
     '/api/weekly-chest/current', '/api/weekly-chest/vault',

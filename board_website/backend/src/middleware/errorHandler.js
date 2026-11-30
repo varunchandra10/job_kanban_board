@@ -29,6 +29,10 @@ function getErrorCode(status, err) {
 }
 
 function errorHandler(err, req, res, next) {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    err.message = 'File size exceeds maximum upload limit. Please compress or select a smaller file.';
+  }
+
   const status = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
     ? err.status
     : (err.name === 'MulterError' ? 400 : 500);

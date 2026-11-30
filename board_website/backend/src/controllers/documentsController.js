@@ -204,6 +204,17 @@ exports.uploadDocument = async (req, res, next) => {
       return res.status(400).json({ error: 'No file data received' });
     }
 
+    // Backend PDF optimization for documents between 4.5 MB and 7 MB (or larger)
+    const isPdf = (originalName && originalName.toLowerCase().endsWith('.pdf')) || (req.file?.mimetype === 'application/pdf');
+    if (isPdf && fileBuffer && fileBuffer.length > 4.5 * 1024 * 1024) {
+      try {
+        const { compressPdfBuffer } = require('../services/compressorService');
+        fileBuffer = await compressPdfBuffer(fileBuffer);
+      } catch (optErr) {
+        console.warn('[documentsController] Backend PDF optimization note:', optErr.message);
+      }
+    }
+
     const storageMode = (req.body.storageMode || req.headers['x-storage-mode'] || '').toLowerCase();
 
     // If storage mode is local/local_storage, store securely in the database document_files table

@@ -69,6 +69,12 @@ If you log in with your email account (via email/password or Google OAuth), the 
   - `View` → `Toggle Developer Tools`: Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd> or <kbd>F12</kbd> to inspect frontend console logs.
 - **Deep-Link Authentication**:
   - Automatically registers `jobtracker://` in Windows so browser Google Logins automatically refocus the desktop app.
+- **Startup Base URL Alignment**:
+  - The desktop client immediately defaults `SERVER_BASE` to `http://127.0.0.1:3000` on startup, preventing initial requests from leaking to the production cloud endpoints.
+- **Tiered PDF Compression Engine**:
+  - Both desktop and web editions feature integrated Canvas & `pdf-lib` compression for resume uploads, ensuring documents stay optimized and fit comfortably within cloud upload limits.
+- **Clean 1-Click Uninstaller**:
+  - `Uninstall-Job-Tracker.bat` cleanly terminates all running app processes, removes Desktop & Start Menu shortcuts, deletes `%LOCALAPPDATA%\Programs\Job Tracker`, and deregisters `jobtracker://` and uninstall registry entries.
 
 ---
 

@@ -103,6 +103,9 @@ The web edition is optimized for serverless edge deployment on Vercel:
    - `GOOGLE_CLIENT_SECRET`: Your Google OAuth Client Secret
 4. Deploy! Vercel automatically runs the frontend build and serves backend routes via serverless functions.
 
+> 💡 **Vercel 4.5 MB Serverless Upload Limit**:
+> Vercel functions enforce a strict 4.5 MB request body limit. Job Tracker includes an integrated tiered compression guardian (`pdfCompressor.ts` via Canvas and `pdf-lib`) that automatically optimizes PDFs between 4.5 MB and 7 MB to `< 4.5 MB`, and prompts with a confirmation modal for files `> 7 MB`, guaranteeing seamless uploads without HTTP 413 errors.
+
 ---
 
 ## 4. Building the Desktop App from Source

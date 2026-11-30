@@ -142,6 +142,16 @@ const CompositeAppInner: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   }, [quickLinks, auth.isAuthenticated]);
 
+  // Reset session-bound state on logout or session expiration
+  useEffect(() => {
+    if (!auth.isAuthenticated) {
+      setProfile(INITIAL_PROFILE);
+      setGamification(INITIAL_GAMIFICATION);
+      setVersions([]);
+      setQuickLinks([]);
+    }
+  }, [auth.isAuthenticated]);
+
   // In-flight sync mutex and debounce refs
   const isSyncingRef = useRef<boolean>(false);
   const syncDebounceTimerRef = useRef<any>(null);

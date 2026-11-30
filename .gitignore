@@ -9,6 +9,14 @@ build/
 test.db
 *.test.db
 
+# Test suites, test runners & mock test files (not pushed to remote)
+tests/
+**/tests/
+test_*.js
+run_all_tests.js
+*.test.js
+test-*.js
+
 
 # Environment variables & secrets
 .env

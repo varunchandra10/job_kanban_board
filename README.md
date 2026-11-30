@@ -5,8 +5,8 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict%205.x-blue.svg)](https://www.typescriptlang.org/)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2%20(Rust)-24c8db.svg)](https://tauri.app/)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%203%20WAL%20%7C%20Turso-003B57.svg)](https://sqlite.org/)
-[![Tests Passing](https://img.shields.io/badge/Tests-36%2F36%20Passing%20(100%25)-success.svg)](board_website/backend/tests/run_all_tests.js)
-[![Bundle Size](https://img.shields.io/badge/Bundle-318%20kB%20(-66%25)-blueviolet.svg)](board_website/frontend/dist)
+[![Bundle Size](https://img.shields.io/badge/Bundle-206%20kB%20(-78%25)-blueviolet.svg)](board_website/frontend/dist)
+[![Upload Guardian](https://img.shields.io/badge/Uploads-Tiered%20PDF%20Compression-2EA44F.svg)](board_website/frontend/src/utils/pdfCompressor.ts)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20Desktop%20%7C%20Web%20Browser-orange.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -59,11 +59,29 @@ Choose the edition that best fits your workflow:
 
 ## 🌟 Key Highlights & Engineering Features
 
-### 📋 Interactive Kanban Pipeline
+### 📋 Interactive Kanban Pipeline & Batch Reordering
 - **5-Stage Hiring Workflow**: Organize applications across `Applied`, `Interviewing`, `Offer`, `Rejected`, and `Wishlist`.
-- **Atomic Transactional Drag & Drop**: Moves trigger server-side dual-column position re-indexing within an `IMMEDIATE` transaction, eliminating card order desynchronization.
+- **Batch Parameterized SQL Reordering**: Cross-stage moves execute consolidated parameterized `CASE` statements, updating source and destination positions in 2 statements rather than 30–60 sequential queries.
+- **Strict Component Memoization**: `ApplicationCard` wrapped in `React.memo` with strict equality comparison, isolating drag re-renders strictly to moved cards rather than the entire 50+ card board.
 - **Detailed Tracking**: Track company, job title, salary range, work location, deadlines, recruiter contacts, and portal login notes.
 - **Tailored Resumes**: Attach resumes and cover letters per role with centralized Google Drive collision checks.
+
+### 📄 Tiered PDF Compression Engine & Upload Guardian
+- **Vercel Serverless Compliance**: Eliminates HTTP 413 upload rejections by enforcing client and server compression pass under Vercel's 4.5 MB payload limit.
+- **Smart Tiered Upload Policy**:
+  - Files **< 4.5 MB**: Upload directly without altering quality.
+  - Files **4.5 MB – 7.0 MB**: Automatically optimized client-side to < 4.5 MB via Canvas and `pdf-lib` with real-time toast feedback.
+  - Files **> 7.0 MB**: Prompts user with an explicit confirmation dialog (`CompressConfirmModal.tsx`) detailing compression trade-offs before proceeding.
+- **Backend Stream Compressor**: Secondary compression pass in `compressorService.js` for safety and user-friendly error formatting.
+
+### 🛡️ Defense-in-Depth Cryptography & Anti-Ghost Session Shield
+- **Proactive JWT Freshness**: Client-side `isJwtExpired(token)` validation with a 5-second clock skew buffer checks tokens on startup, window focus, tab visibility, and 30-second intervals.
+- **Global Reactive 401 Interceptor**: Wrapped in `apiFetch()`. If a session expires, it immediately purges local caches, sets `logged_out = '1'`, and pops open the Auth modal, preventing ghost sessions and invisible data glitches.
+- **Backend 401 Rejection**: In `auth.js`, expired or corrupted tokens are rejected immediately with HTTP 401 rather than degrading into guest mode.
+- **Timing-Safe Auth**: Native `crypto.scryptSync` password hashing and HMAC-SHA256 JWT tokens verified via `crypto.timingSafeEqual`.
+- **Dual-Layer At-Rest Encryption**: Client portal credentials in the database are encrypted with AES-256-GCM (`enc:v1:<iv>:<tag>:<ciphertext>`) using a decoupled key (`.portal_key`). In the browser, credentials in `localStorage` are encrypted using the Web Crypto API (PBKDF2 + AES-256-GCM).
+- **100% Parameterized SQL**: Zero dynamic SQL concatenation across SQLite and Turso.
+- **Jailed Path Traversal Defenses**: Strictly validates document file paths to prevent LFI attacks.
 
 ### 🧠 DSA & Technical Interview Preparation Roadmap
 - **12 Comprehensive Topic Tracks**: Arrays, Two Pointers, Sliding Window, Trees, Graphs, Dynamic Programming, and more.
@@ -79,12 +97,6 @@ Choose the edition that best fits your workflow:
 - **Custom Secondary Drive Support**: Save resumes and documents to any drive or folder (e.g. `D:\CareerDocs` or `E:\`).
 - **1-Click Google Drive Cloud Sync**: Seamlessly mirror documents to your personal Google Drive for cloud backup and multi-device access.
 
-### 🛡️ Defense-in-Depth Cryptography & Security
-- **Timing-Safe Auth**: Native `crypto.scryptSync` password hashing and HMAC-SHA256 JWT tokens verified via `crypto.timingSafeEqual`.
-- **Dual-Layer At-Rest Encryption**: Client portal credentials in the database are encrypted with AES-256-GCM (`enc:v1:<iv>:<tag>:<ciphertext>`) using a decoupled key (`.portal_key`). In the browser, credentials in `localStorage` are encrypted using the Web Crypto API (PBKDF2 + AES-256-GCM).
-- **100% Parameterized SQL**: Zero dynamic SQL concatenation across SQLite and Turso.
-- **Jailed Path Traversal Defenses**: Strictly validates document file paths to prevent LFI attacks.
-
 ### 🔄 Multi-Tenant Offline Sync Engine
 - **Account-Scoped Queue**: Mutations queue under `job_tracker_mutation_queue_<uid>` preventing cross-tenant bleed on shared PCs.
 - **Optimistic ID Translation**: Client-generated temporary IDs (`temp-app-*`) are mapped to server auto-increments upon sync replay (`job_tracker_id_map`).
@@ -96,12 +108,12 @@ Choose the edition that best fits your workflow:
 
 | Layer | Technologies | Key Optimizations |
 | :--- | :--- | :--- |
-| **Desktop Shell** | [Tauri v2](https://tauri.app/) (Rust 2024, WebView2) | Sub-millisecond IPC, 1-Click installer generator, offline local SQLite |
-| **Frontend SPA** | [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/) (Strict), [Vite 6](https://vitejs.dev/) | Route code-splitting (initial bundle **318 kB**, public routes **~31 kB**), 4 domain contexts (`Auth`, `Apps`, `Learnings`, `UI`) |
+| **Desktop Shell** | [Tauri v2](https://tauri.app/) (Rust 2024, WebView2) | Sub-millisecond IPC, 1-Click installer generator, offline local SQLite, startup base URL alignment (`127.0.0.1:3000`) |
+| **Frontend SPA** | [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/) (Strict), [Vite 6](https://vitejs.dev/) | Code-split entry bundle (**206 kB**, slashed from 302 kB), lazy-loaded modals (`ApplicationModal`, `FollowUpModal`, `LearningModal`, `JobClipperModal`), 4 domain contexts |
 | **Styling & UI** | [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/) | Clean dark/light themes, accessible modal overlays with scroll locking |
-| **Backend API** | Node.js >=20, Express 5 | RFC 7807 error envelopes, strict CORS, HSTS, `X-Request-ID` correlation |
-| **Database** | SQLite 3 (WAL mode) / [Turso Edge LibSQL](https://turso.tech/) | `busy_timeout=5000ms`, `synchronous=NORMAL`, 64 MB memory cache |
-| **Quality & Tests** | Node.js Test Harness (36 automated suites) | 100% passing unit & regression tests across auth, DB, storage, and bundle budgets |
+| **Backend API** | Node.js >=20, Express 5 | RFC 7807 error envelopes, strict CORS, HSTS, `trust proxy = 1` for Vercel edge IP forwarding, scoped JSON limits (2 MB / 50 MB) |
+| **Database** | SQLite 3 (WAL mode) / [Turso Edge LibSQL](https://turso.tech/) | `busy_timeout=5000ms`, `synchronous=NORMAL`, 64 MB memory cache, composite indexes (`idx_apps_user_order`, `idx_apps_user_pos`, `idx_learn_user_date`) |
+| **Security & Auth** | JWT HMAC-SHA256, scrypt, AES-256-GCM | Proactive token freshness detection, automatic 401 logout protection, decoupled credential keys |
 
 ---
 

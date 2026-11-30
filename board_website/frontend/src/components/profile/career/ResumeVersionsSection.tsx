@@ -37,21 +37,36 @@ export const ResumeVersionsSection: React.FC<ResumeVersionsSectionProps> = ({
 
     setIsUploadingResume(true);
     try {
+      let fileToUpload = selectedFile;
+      const sizeMB = selectedFile.size / (1024 * 1024);
+
+      if (sizeMB > 4.5) {
+        showToast(`Optimizing ${selectedFile.name} (${sizeMB.toFixed(1)} MB) to fit cloud limits...`);
+        try {
+          const { optimizeDocument } = await import('../../../utils/pdfCompressor');
+          const opt = await optimizeDocument(selectedFile, sizeMB <= 7.0 ? 'light' : 'moderate');
+          if (opt.wasCompressed) {
+            fileToUpload = opt.file;
+            showToast(`Optimized ${opt.originalSizeMB} MB → ${opt.compressedSizeMB} MB (-${opt.ratio}%)`);
+          }
+        } catch (_) {}
+      }
+
       // 1. Convert file to base64
       const reader = new FileReader();
       const base64Data = await new Promise<string>((resolve, reject) => {
         reader.onload = () => resolve(reader.result as string);
         reader.onerror = reject;
-        reader.readAsDataURL(selectedFile);
+        reader.readAsDataURL(fileToUpload);
       });
 
       // 2. Create version
-      const label = newResumeLabel.trim() || selectedFile.name.replace(/\.[^/.]+$/, '');
+      const label = newResumeLabel.trim() || fileToUpload.name.replace(/\.[^/.]+$/, '');
       const created = await api.createResumeVersion(label, newResumeRegion.trim() || 'General');
 
       // 3. Patch PDF data
       await api.updateResumeVersion(created.id, {
-        pdf_name: selectedFile.name,
+        pdf_name: fileToUpload.name,
         pdf_data: base64Data,
         has_pdf: 1,
       });

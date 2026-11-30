@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState } from 'react';
-import { api } from '../services/api';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { api, triggerAuthExpired } from '../services/api';
+import { isJwtExpired } from '../utils/token';
 
 export interface AuthContextType {
   isAuthenticated: boolean;
@@ -43,13 +44,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     const isLoggedOut = localStorage.getItem('logged_out') === '1';
     if (isLoggedOut) return false;
-    return Boolean(localStorage.getItem('auth_token') || localStorage.getItem('auth_user'));
+    const token = localStorage.getItem('auth_token');
+    if (!token || isJwtExpired(token)) {
+      if (token) {
+        localStorage.setItem('logged_out', '1');
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+      }
+      return false;
+    }
+    return Boolean(token || localStorage.getItem('auth_user'));
   });
 
   const [currentUser, setCurrentUser] = useState<any>(() => {
     try {
       const isLoggedOut = localStorage.getItem('logged_out') === '1';
       if (isLoggedOut) return null;
+      const token = localStorage.getItem('auth_token');
+      if (!token || isJwtExpired(token)) return null;
       const u = localStorage.getItem('auth_user');
       return u ? JSON.parse(u) : null;
     } catch {
@@ -59,8 +71,56 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
-  const openAuthModal = () => setIsAuthModalOpen(true);
-  const closeAuthModal = () => setIsAuthModalOpen(false);
+  const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
+  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
+
+  // Reactive listener for 401 / session expiration events
+  useEffect(() => {
+    const handleAuthExpired = (e: Event) => {
+      const customEvent = e as CustomEvent<{ message?: string }>;
+      const reason = customEvent.detail?.message || 'Session expired. Please sign in again.';
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+      showToast(reason);
+      openAuthModal();
+      onLogoutSuccess();
+    };
+
+    window.addEventListener('auth:expired', handleAuthExpired);
+    return () => {
+      window.removeEventListener('auth:expired', handleAuthExpired);
+    };
+  }, [openAuthModal, showToast, onLogoutSuccess]);
+
+  // Proactive token check on window focus, tab visibility, and periodic interval
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const verifyTokenFreshness = () => {
+      const token = localStorage.getItem('auth_token');
+      if (!token || isJwtExpired(token)) {
+        triggerAuthExpired('Session expired. Please sign in again.');
+      }
+    };
+
+    verifyTokenFreshness();
+
+    const handleFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        verifyTokenFreshness();
+      }
+    };
+
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    const interval = setInterval(verifyTokenFreshness, 30_000);
+
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+      clearInterval(interval);
+    };
+  }, [isAuthenticated]);
 
   const login = async (email?: string, password?: string) => {
     try {

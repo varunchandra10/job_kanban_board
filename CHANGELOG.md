@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.5.0] - 2026-11-30
+
+### 🚀 Performance Optimization, Tiered PDF Compression & Auth Freshness Hardening
+
+#### Added
+- **Tiered PDF Compression & Upload Guardian (`pdfCompressor.ts` & `compressorService.js`)**:
+  - Implemented dynamic client-side PDF and image compressor using `pdf-lib` and HTML5 Canvas downsampling.
+  - Tiered threshold policy engineered specifically for Vercel's 4.5 MB serverless limit:
+    - Files `< 4.5 MB`: Sent directly without compression.
+    - Files `4.5 MB – 7.0 MB`: Automatically compressed client-side to `< 4.5 MB` with real-time UI toast notifications.
+    - Files `> 7.0 MB`: Prompts user with an explicit confirmation dialog modal (`CompressConfirmModal.tsx`) detailing compression trade-offs before proceeding.
+  - Backend PDF compression pass in `compressorService.js` and user-friendly error envelope messaging in `errorHandler.js` for HTTP 413.
+- **Proactive JWT Freshness & Centralized 401 Auto-Logout (`token.ts` & `api.ts`)**:
+  - Created client-side JWT expiration parser (`isJwtExpired`) with a 5-second clock skew tolerance buffer.
+  - Proactive session verification runs on initial app boot, window focus, tab visibility transitions, and on a 30-second interval.
+  - Wrapped all API calls in `apiFetch()` with an automatic 401 interceptor that dispatches an `'auth:expired'` event, wipes cached user state, sets `logged_out = '1'`, and pops open the Auth modal.
+  - Prevents the ghost-session glitch where expired tokens previously degraded to guest mode and returned empty arrays as HTTP 200, causing cards to disappear from view.
+  - Added automated test suite `test_token_expiration_auto_logout.js`.
+- **Heavy Modal Code-Splitting in `AppLayout.tsx`**:
+  - Converted `ApplicationModal`, `FollowUpModal`, `LearningModal`, `AllItemsListModal`, and `JobClipperModal` to `React.lazy()` with `<Suspense fallback={null}>` wrappers.
+  - Slashed entry chunk from **302 kB down to 206 kB (-33%)**.
+- **Composite Database Indexing (`db.js`)**:
+  - Created composite performance indexes: `idx_apps_user_order` (`user_id, stage, position`), `idx_apps_user_pos` (`user_id, position`), and `idx_learn_user_date` (`user_id, date_logged`).
+- **Batch Parameterized SQL Reordering in `move()`**:
+  - Replaced iterative sequential updates with consolidated parameterized `CASE` query, reducing cross-stage moves from 30–60 roundtrips to 2 queries.
+- **Reverse Proxy IP Forwarding (`app.js`)**:
+  - Enabled `app.set('trust proxy', 1)` in production so `req.ip` correctly resolves client IPs forwarded by Vercel edge routers.
+- **Scoped JSON Body Parser**:
+  - Set Express JSON body limit to 2 MB globally with 50 MB dedicated specifically to `/api/versions/:id`.
+- **Desktop Base URL Resolution**:
+  - In Tauri desktop mode, defaults `SERVER_BASE` immediately to `http://127.0.0.1:3000` to prevent initial requests leaking to production cloud URLs.
+- **Desktop Distribution Packaging Refresh**:
+  - Recompiled Tauri release core `app.exe` (36.5 MB) and 1-click installer `Job-Tracker-Setup.exe` (35.1 MB) in `install_apps/`.
+  - Formatted `install_apps/Uninstall-Job-Tracker.bat` with proper CRLF multi-line execution.
+  - Regenerated clean portable distribution package `install_apps/Job-Tracker-Windows.zip` (25.09 MB).
+
+#### Fixed
+- **Optimistic In-Flight Application Disappearance**:
+  - Preserved temporary optimistic cards (IDs >= 1,000,000,000) during background re-fetch and focus synchronizations.
+- **Window Focus Storms**:
+  - Throttled window focus sync in `AppContext.tsx` to 30 seconds unless mutations are pending.
+- **In-Memory Context Purge on Logout**:
+  - Cleanly reset `applications`, `learnings`, `dsaProgress`, `profile`, and `gamification` state when `isAuthenticated` becomes `false`.
+
+---
+
 ## [0.4.0] - 2026-11-16
 
 ### 🛡️ Full-Stack Enterprise Hardening, Performance & Strict Type Safety

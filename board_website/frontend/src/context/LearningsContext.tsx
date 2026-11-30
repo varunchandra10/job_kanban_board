@@ -119,6 +119,14 @@ export const LearningsProvider: React.FC<LearningsProviderProps> = ({
     }
   }, [learnings, isAuthenticated]);
 
+  // Reset in-memory learnings and dsaProgress when user logs out or session expires
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLearnings([]);
+      setDsaProgress({});
+    }
+  }, [isAuthenticated]);
+
   const addLearning = async (data: Partial<Learning>) => {
     const newLearning: Learning = {
       id: generateTempNumericId(),

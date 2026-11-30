@@ -27,10 +27,11 @@ console.log(`✓ Verified Tauri app.exe (${(tauriStat.size / (1024 * 1024)).toFi
 // 2. Build installer_src using cargo
 console.log('\n[1/4] Compiling 1-Click Installer (Job-Tracker-Setup.exe)...');
 const env = getDesktopEnv();
-const cargoBuildRes = spawnSync('cargo', ['build', '--release'], {
+const cargoCmd = process.platform === 'win32' ? 'cargo.exe' : 'cargo';
+const cargoBuildRes = spawnSync(cargoCmd, ['build', '--release'], {
   cwd: installerSrcDir,
   stdio: 'inherit',
-  shell: true,
+  shell: false,
   env
 });
 
@@ -76,8 +77,8 @@ if (fs.existsSync(destZip)) {
   fs.unlinkSync(destZip);
 }
 
-const psCommand = `Compress-Archive -Path ${zipFiles.map(f => `'${f}'`).join(', ')} -DestinationPath '${destZip}' -CompressionLevel Optimal`;
-const zipRes = spawnSync('powershell', ['-NoProfile', '-Command', psCommand], {
+const psCommand = `$ProgressPreference = 'SilentlyContinue'; Compress-Archive -Path ${zipFiles.map(f => `'${f}'`).join(', ')} -DestinationPath '${destZip}' -CompressionLevel Optimal`;
+const zipRes = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', psCommand], {
   stdio: 'inherit'
 });
 
