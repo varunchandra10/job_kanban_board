@@ -520,11 +520,16 @@ export const api = {
     return res.json();
   },
 
-  async deleteDocument(appId: number, type: 'resume' | 'cover_letter', url?: string): Promise<{ ok: number }> {
+  async deleteDocument(appId: number, type: 'resume' | 'cover_letter', url?: string): Promise<{ ok: number; deleted?: boolean }> {
+    const headers = getAuthHeaders();
+    const gDriveToken = localStorage.getItem('google_drive_access_token');
+    if (gDriveToken) {
+      headers['x-google-access-token'] = gDriveToken;
+    }
     const res = await apiFetch(`${API_BASE}/delete-document`, {
       method: 'POST',
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ appId, type, url }),
+      headers,
+      body: JSON.stringify({ appId, type, url, path: url }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();

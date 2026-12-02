@@ -496,15 +496,47 @@ class GoogleDriveStorageService extends BaseStorageService {
   async deleteFile(fileIdOrUrl, userAccessToken = null, userRefreshToken = null) {
     const fileId = GoogleDriveStorageService.extractFileId(fileIdOrUrl);
     if (!fileId) return false;
-    const drive = this.getClient(userAccessToken, userRefreshToken);
-    if (!drive) return false;
-    try {
-      await drive.files.delete({ fileId, supportsAllDrives: true });
-      return true;
-    } catch (err) {
-      console.warn('[Google Drive] Delete file warning:', err.message);
-      return false;
+
+    // Try user's OAuth access_token directly first (matches the exact token used during upload),
+    // then fall back to userRefreshToken, then service account.
+    const clients = [];
+    if (userAccessToken) {
+      const oauth2Client = new google.auth.OAuth2();
+      oauth2Client.setCredentials({ access_token: userAccessToken });
+      clients.push({ label: 'user access_token', drive: google.drive({ version: 'v3', auth: oauth2Client }) });
     }
+    if (userRefreshToken) {
+      clients.push({ label: 'user refresh_token', drive: this.getClient(null, userRefreshToken) });
+    }
+    if (!this.driveClient) this._initAuth();
+    if (this.driveClient) {
+      clients.push({ label: 'service account', drive: this.driveClient });
+    }
+
+    for (const { label, drive } of clients) {
+      if (!drive) continue;
+      try {
+        await drive.files.delete({ fileId, supportsAllDrives: true });
+        return true;
+      } catch (err) {
+        const status = err?.code || err?.response?.status;
+        if (status === 404) {
+          return true;
+        }
+        if (status === 403) {
+          try {
+            await drive.files.update({
+              fileId,
+              requestBody: { trashed: true },
+              supportsAllDrives: true,
+            });
+            return true;
+          } catch (_) {}
+        }
+        console.warn(`[Google Drive] Delete file warning (${label}):`, err.message);
+      }
+    }
+    return false;
   }
 
   static extractFileId(input) {

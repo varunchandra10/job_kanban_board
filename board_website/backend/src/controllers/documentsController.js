@@ -720,12 +720,24 @@ exports.deleteDocument = async (req, res, next) => {
       return res.status(401).json({ ok: 0, error: 'Authentication required to delete documents' });
     }
 
-    const filePath = req.body.path || req.query.path;
+    const filePath = req.body.path || req.body.url || req.query.path;
     const appId = req.body.appId ? parseInt(req.body.appId, 10) : null;
     const type = req.body.type || (req.body.key === 'resume_path' ? 'resume' : 'cover_letter');
 
     if (!filePath) {
       return res.status(400).json({ ok: 0, error: 'No file path provided' });
+    }
+
+    const headers = req.headers || {};
+    const userAccessToken =
+      headers['x-google-access-token'] ||
+      (headers['authorization']?.startsWith('Bearer ya29.') ? headers['authorization'].slice(7) : null);
+    let userRefreshToken = null;
+    if (userId && userId !== 'default_user') {
+      try {
+        const u = db.prepare('SELECT google_refresh_token FROM users WHERE id = ?').get(userId);
+        if (u && u.google_refresh_token) userRefreshToken = u.google_refresh_token.trim();
+      } catch (_) {}
     }
 
     let deleted = false;
@@ -744,7 +756,7 @@ exports.deleteDocument = async (req, res, next) => {
     }
 
     try {
-      const resDel = await storageService.deleteFile(filePath);
+      const resDel = await storageService.deleteFile(filePath, userAccessToken, userRefreshToken);
       if (resDel) deleted = true;
     } catch (delErr) {
       console.warn('[Storage] Error deleting file:', delErr.message);
