@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api, WeeklyChestData, WeeklyChestVaultData, WeeklyChestVaultBadge } from '../../services/api';
-import { getUserTimezone, getLocalIsoDate, getMondayOfWeek, getSundayOfWeek, formatDate } from '../../utils/dateUtils';
+import { getUserTimezone, getLocalIsoDate, getMondayOfWeek, getSundayOfWeek } from '../../utils/dateUtils';
 import { soundEffects } from '../../utils/soundEffects';
+import { QuestCard } from './chest/QuestCard';
+import { ChestVaultModal } from './chest/ChestVaultModal';
 import {
   Trophy,
   Award,
@@ -316,142 +318,47 @@ export const WeeklyGoalChest: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {/* 2. Main Quest Cockpit Grid: 3 Quests (Left) + 3D Chest (Right) */}
       {/* ------------------------------------------------------------- */}
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="relative z-10 grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
         
         {/* Left Column: 3 Milestone Quest Cards (8 cols) */}
-        <div className="lg:col-span-8 flex flex-col justify-between gap-3">
-          
-          {/* Quest 1: Applications */}
-          <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between gap-4 transition-all hover:bg-slate-50 dark:hover:bg-white/[0.04]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
-                <Briefcase size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider">
-                    Quest 1
-                  </span>
-                  {chestData?.progress.apps !== undefined && chestData.progress.apps >= chestData.targets.apps && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded-md">
-                      <Check size={10} strokeWidth={3} />
-                      Completed
-                    </span>
-                  )}
-                </div>
-                <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                  Submit {chestData?.targets.apps || 10} Job Applications
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Consistent pipeline generation across target companies
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-end gap-1.5 shrink-0 w-28 sm:w-36">
-              <div className="flex items-center gap-1 font-mono text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
-                <span className="text-blue-600 dark:text-blue-400">{chestData?.progress.apps || 0}</span>
-                <span className="text-slate-400">/</span>
-                <span>{chestData?.targets.apps || 10}</span>
-              </div>
-              <div className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-700 ease-out"
-                  style={{ width: `${chestData?.percentages.apps || 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Quest 2: DSA Problem Solving */}
-          <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between gap-4 transition-all hover:bg-slate-50 dark:hover:bg-white/[0.04]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shrink-0">
-                <Code2 size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 tracking-wider">
-                    Quest 2
-                  </span>
-                  {chestData?.progress.dsa !== undefined && chestData.progress.dsa >= chestData.targets.dsa && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded-md">
-                      <Check size={10} strokeWidth={3} />
-                      Completed
-                    </span>
-                  )}
-                </div>
-                <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                  Solve {chestData?.targets.dsa || 5} DSA Challenges
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  Algorithmic mastery and spaced repetition retention
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-end gap-1.5 shrink-0 w-28 sm:w-36">
-              <div className="flex items-center gap-1 font-mono text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
-                <span className="text-purple-600 dark:text-purple-400">{chestData?.progress.dsa || 0}</span>
-                <span className="text-slate-400">/</span>
-                <span>{chestData?.targets.dsa || 5}</span>
-              </div>
-              <div className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full transition-all duration-700 ease-out"
-                  style={{ width: `${chestData?.percentages.dsa || 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Quest 3: Deep Technical Study Hours */}
-          <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.02] flex items-center justify-between gap-4 transition-all hover:bg-slate-50 dark:hover:bg-white/[0.04]">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
-                <BookOpen size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider">
-                    Quest 3
-                  </span>
-                  {chestData?.progress.studyMinutes !== undefined && chestData.progress.studyMinutes >= chestData.targets.studyMinutes && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded-md">
-                      <Check size={10} strokeWidth={3} />
-                      Completed
-                    </span>
-                  )}
-                </div>
-                <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                  Log {((chestData?.targets.studyMinutes || 180) / 60).toFixed(1)}h of Deep Focus / Study
-                </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  System design notes, concept revisions, and Pomodoro sprints
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-end gap-1.5 shrink-0 w-28 sm:w-36">
-              <div className="flex items-center gap-1 font-mono text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums">
-                <span className="text-amber-600 dark:text-amber-400">
-                  {((chestData?.progress.studyMinutes || 0) / 60).toFixed(1)}h
-                </span>
-                <span className="text-slate-400">/</span>
-                <span>{((chestData?.targets.studyMinutes || 180) / 60).toFixed(1)}h</span>
-              </div>
-              <div className="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 rounded-full transition-all duration-700 ease-out"
-                  style={{ width: `${chestData?.percentages.study || 0}%` }}
-                />
-              </div>
-            </div>
-          </div>
+        <div className="xl:col-span-8 flex flex-col justify-between gap-3">
+          <QuestCard
+            questNumber={1}
+            title={`Submit ${chestData?.targets.apps || 10} Job Applications`}
+            subtitle="Consistent pipeline generation across target companies"
+            icon={<Briefcase size={18} />}
+            accent="blue"
+            progressLabel={chestData?.progress.apps || 0}
+            targetLabel={chestData?.targets.apps || 10}
+            percentage={chestData?.percentages.apps || 0}
+            completed={Boolean(chestData?.progress.apps !== undefined && chestData.progress.apps >= chestData.targets.apps)}
+          />
+          <QuestCard
+            questNumber={2}
+            title={`Solve ${chestData?.targets.dsa || 5} DSA Challenges`}
+            subtitle="Algorithmic mastery and spaced repetition retention"
+            icon={<Code2 size={18} />}
+            accent="purple"
+            progressLabel={chestData?.progress.dsa || 0}
+            targetLabel={chestData?.targets.dsa || 5}
+            percentage={chestData?.percentages.dsa || 0}
+            completed={Boolean(chestData?.progress.dsa !== undefined && chestData.progress.dsa >= chestData.targets.dsa)}
+          />
+          <QuestCard
+            questNumber={3}
+            title={`Log ${((chestData?.targets.studyMinutes || 180) / 60).toFixed(1)}h of Deep Focus / Study`}
+            subtitle="System design notes, concept revisions, and Pomodoro sprints"
+            icon={<BookOpen size={18} />}
+            accent="amber"
+            progressLabel={`${((chestData?.progress.studyMinutes || 0) / 60).toFixed(1)}h`}
+            targetLabel={`${((chestData?.targets.studyMinutes || 180) / 60).toFixed(1)}h`}
+            percentage={chestData?.percentages.study || 0}
+            completed={Boolean(chestData?.progress.studyMinutes !== undefined && chestData.progress.studyMinutes >= chestData.targets.studyMinutes)}
+          />
         </div>
 
         {/* Right Column: 3D Weekly Reward Chest Graphic & Action (4 cols) */}
-        <div className="lg:col-span-4 rounded-2xl border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.06] via-amber-500/[0.02] to-transparent p-5 flex flex-col items-center justify-between gap-4 text-center">
+        <div className="xl:col-span-4 rounded-2xl border border-amber-500/20 bg-gradient-to-b from-amber-500/[0.06] via-amber-500/[0.02] to-transparent p-5 flex flex-col items-center justify-between gap-4 text-center">
           
           {/* Top Progress Percentage Ring Badge */}
           <div className="flex items-center justify-between w-full">
@@ -566,95 +473,11 @@ export const WeeklyGoalChest: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       {/* 3. HISTORICAL TROPHY VAULT MODAL */}
       {/* ------------------------------------------------------------- */}
-      {isVaultOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141417] p-5 sm:p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                  <Award size={18} />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">
-                    Trophy Vault &amp; Past Chests
-                  </h3>
-                  <span className="text-[11px] text-slate-400">
-                    Permanent chronicle of your completed weekly milestones
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsVaultOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                aria-label="Close Trophy Vault"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            {/* Lifetime Stats Strip */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Total Gold Chests
-                </div>
-                <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
-                  {vaultData?.totalClaimed || 0} <span className="text-xs font-semibold text-amber-500">Unlocked</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Bonus Vault XP
-                </div>
-                <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
-                  +{vaultData?.totalBonusXp || 0} <span className="text-xs font-semibold text-indigo-500">XP</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Badges List */}
-            <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
-              {vaultData && vaultData.badges.length > 0 ? (
-                vaultData.badges.map(b => (
-                  <div
-                    key={b.id}
-                    className="p-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 text-white shadow-xs shrink-0">
-                        <Trophy size={18} />
-                      </div>
-                      <div>
-                        <div className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-2">
-                          <span>{b.weekId}</span>
-                          <span className="text-[10px] font-black text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded-md">
-                            +{b.bonusXp} XP
-                          </span>
-                        </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Claimed {b.claimedAt ? formatDate(b.claimedAt) : 'Achieved'} &bull; {b.achieved.apps} apps, {b.achieved.dsa} DSA, {Math.round(b.achieved.studyMinutes / 60)}h study
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
-                      <Check size={12} strokeWidth={3} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-8 text-slate-400 text-xs">
-                  <Lock size={24} className="mx-auto mb-2 opacity-40" />
-                  No completed weekly chests yet. Reach 100% on your weekly quests to earn your first vault badge!
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <ChestVaultModal
+        isOpen={isVaultOpen}
+        onClose={() => setIsVaultOpen(false)}
+        vaultData={vaultData}
+      />
 
       {/* ------------------------------------------------------------- */}
       {/* 4. CUSTOMIZE TARGETS MODAL */}

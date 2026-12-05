@@ -87,7 +87,7 @@ export const AuthModal: React.FC = () => {
               if (pollRes.googleAccessToken) {
                 localStorage.setItem('google_drive_access_token', pollRes.googleAccessToken);
               }
-              setSuccessMessage('Authenticated! Connecting to Job Tracker...');
+              setSuccessMessage('Authenticated! Connecting to Tracksey...');
               setSession(pollRes.token, pollRes.user);
               setIsLoading(false);
               navigate('/job-applications');
@@ -301,7 +301,7 @@ export const AuthModal: React.FC = () => {
                 <LogIn size={20} />
               </div>
               <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white m-0">
-                Sign In to Job Tracker
+                Sign In to Tracksey
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 m-0">
                 Access your private Kanban board, documents, and interview tracker

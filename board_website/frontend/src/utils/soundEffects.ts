@@ -3,12 +3,14 @@
  * Synthesizes mathematical audio waveforms in real time with zero external assets or network latency.
  */
 
-export type SoundCue = 'swoosh' | 'chime' | 'levelUp' | 'streakSafe';
+export type SoundCue = 'swoosh' | 'chime' | 'levelUp' | 'streakSafe' | 'alarm';
+export type SoundTheme = 'soft' | 'crisp' | 'arcade';
 
 class SoundEffectsEngine {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private volume: number = 0.7; // 0.0 to 1.0
+  private theme: SoundTheme = 'crisp';
   private listeners: Set<() => void> = new Set();
   private hasUserInteracted: boolean = false;
 
@@ -24,6 +26,11 @@ class SoundEffectsEngine {
           if (!isNaN(parsed) && parsed >= 0 && parsed <= 1) {
             this.volume = parsed;
           }
+        }
+
+        const storedTheme = localStorage.getItem('job_tracker_sound_theme');
+        if (storedTheme === 'soft' || storedTheme === 'crisp' || storedTheme === 'arcade') {
+          this.theme = storedTheme;
         }
       } catch {
         // LocalStorage blocked
@@ -94,6 +101,18 @@ class SoundEffectsEngine {
     return this.volume;
   }
 
+  public getTheme(): SoundTheme {
+    return this.theme;
+  }
+
+  public setTheme(theme: SoundTheme): void {
+    this.theme = theme;
+    try {
+      localStorage.setItem('job_tracker_sound_theme', theme);
+    } catch {}
+    this.notify();
+  }
+
   public setVolume(vol: number): void {
     const clamped = Math.max(0, Math.min(1, vol));
     this.volume = clamped;
@@ -103,21 +122,72 @@ class SoundEffectsEngine {
     this.notify();
   }
 
+  public unlock(): void {
+    this.hasUserInteracted = true;
+    if (typeof window === 'undefined') return;
+    if (!this.ctx) {
+      const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtxClass) {
+        this.ctx = new AudioCtxClass();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
   /**
-   * Play any of the 4 synthesized sound cues
+   * Play any of the synthesized sound cues.
+   * Pass bypassMute: true for critical focus-timer completion alarms.
    */
-  public play(cue: SoundCue): void {
-    if (this.isMuted || this.volume <= 0) return;
+  public play(cue: SoundCue, options?: { bypassMute?: boolean }): void {
+    const bypass = Boolean(options?.bypassMute);
+    if (!bypass && (this.isMuted || this.volume <= 0)) return;
+    if (bypass) {
+      this.unlock();
+    }
     const ctx = this.getAudioContext();
     if (!ctx) return;
 
     try {
       const now = ctx.currentTime;
+      const effectiveVolume = bypass ? Math.max(0.75, this.volume) : this.volume;
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(this.volume, now);
-      masterGain.connect(ctx.destination);
+      masterGain.gain.setValueAtTime(
+        this.theme === 'soft' ? effectiveVolume * 0.72 : effectiveVolume,
+        now
+      );
+      if (this.theme === 'soft') {
+        const lpf = ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(1400, now);
+        masterGain.connect(lpf);
+        lpf.connect(ctx.destination);
+      } else {
+        masterGain.connect(ctx.destination);
+      }
 
       switch (cue) {
+        case 'alarm': {
+          // 3-pulse clear crystal alarm bell chime for focus timer completion
+          const pulses = [0, 0.28, 0.56];
+          pulses.forEach((offset) => {
+            [1046.5, 1318.51].forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = this.theme === 'arcade' ? 'square' : idx === 0 ? 'triangle' : 'sine';
+              osc.frequency.setValueAtTime(this.theme === 'arcade' ? freq * 1.12 : freq, now + offset);
+              gain.gain.setValueAtTime(0.001, now + offset);
+              gain.gain.linearRampToValueAtTime(0.32, now + offset + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.25);
+              osc.connect(gain);
+              gain.connect(masterGain);
+              osc.start(now + offset);
+              osc.stop(now + offset + 0.26);
+            });
+          });
+          break;
+        }
         case 'swoosh':
           this.synthesizeSwoosh(ctx, masterGain, now);
           break;

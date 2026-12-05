@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Job Tracker",
+  "productName": "Tracksey",
   "version": "0.2.0",
   "identifier": "com.jobtracker.desktop",
   "build": {
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Job Tracker",
+        "title": "Tracksey",
         "url": "index.html",
         "width": 1360,
         "height": 860,
@@ -39,9 +39,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "shortDescription": "Job Application Tracker and Career Management Hub",
-    "longDescription": "A high-performance, privacy-focused Job Application Tracker and Career Management Hub engineered with an interactive Kanban pipeline, daily learning logs, focus streak gamification, activity heatmaps, and Google Drive cloud document storage.",
-    "copyright": "Copyright © 2026 Job Tracker",
+    "shortDescription": "Tracksey — Job Application & Career Consistency Hub",
+    "longDescription": "Tracksey (Track + Consistency) is a high-performance, privacy-focused Job Application Tracker and Career Management Hub engineered with an interactive Kanban pipeline, daily learning logs, focus streak gamification, activity heatmaps, and Google Drive cloud document storage.",
+    "copyright": "Copyright © 2026 Tracksey",
     "category": "Productivity",
     "windows": {
       "nsis": {

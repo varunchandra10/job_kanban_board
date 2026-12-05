@@ -123,7 +123,7 @@ export const DriveConsentModal: React.FC = () => {
 
         {/* Description */}
         <p className="text-xs sm:text-sm text-center text-slate-600 dark:text-slate-400 mt-2 mb-5 leading-relaxed m-0">
-          Job Tracker stores your tailored resumes, cover letters, and interview notes directly in your personal Google Drive so you never lose them.
+          Tracksey stores your tailored resumes, cover letters, and interview notes directly in your personal Google Drive so you never lose them.
         </p>
 
         {/* Benefits List */}

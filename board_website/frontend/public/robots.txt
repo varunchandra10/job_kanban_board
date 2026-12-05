@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Allow: /u/
+
+Disallow: /job-applications
+Disallow: /board
+Disallow: /applications
+Disallow: /learnings
+Disallow: /profile
+Disallow: /dsa
+Disallow: /clipper
+Disallow: /api/
+
+Sitemap: https://kanban-board-job.vercel.app/sitemap.xml

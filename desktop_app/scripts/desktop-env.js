@@ -77,6 +77,45 @@ function getMsvcBin() {
   return null;
 }
 
+function getWindowsSdkEnv(msvcBin) {
+  if (process.platform !== 'win32') return {};
+  const extra = {};
+  const libs = [];
+  const includes = [];
+
+  if (msvcBin) {
+    const msvcRoot = path.resolve(msvcBin, '..', '..', '..');
+    const msvcLib = path.join(msvcRoot, 'lib', 'x64');
+    const msvcInc = path.join(msvcRoot, 'include');
+    if (fs.existsSync(msvcLib)) libs.push(msvcLib);
+    if (fs.existsSync(msvcInc)) includes.push(msvcInc);
+  }
+
+  const kitsBase = path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Windows Kits', '10');
+  const kitsLib = path.join(kitsBase, 'Lib');
+  const kitsInc = path.join(kitsBase, 'Include');
+
+  if (fs.existsSync(kitsLib)) {
+    try {
+      const ver = fs.readdirSync(kitsLib).filter(v => /^\d+\./.test(v)).sort().reverse()[0];
+      if (ver) {
+        for (const sub of ['um', 'ucrt']) {
+          const dir = path.join(kitsLib, ver, sub, 'x64');
+          if (fs.existsSync(dir)) libs.push(dir);
+        }
+        for (const sub of ['ucrt', 'um', 'shared']) {
+          const dir = path.join(kitsInc, ver, sub);
+          if (fs.existsSync(dir)) includes.push(dir);
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!process.env.LIB && libs.length > 0) extra.LIB = libs.join(';');
+  if (!process.env.INCLUDE && includes.length > 0) extra.INCLUDE = includes.join(';');
+  return extra;
+}
+
 function getDesktopEnv() {
   const currentPath = process.env.PATH || '';
   const pathsToAdd = [];
@@ -95,7 +134,8 @@ function getDesktopEnv() {
 
   return {
     ...process.env,
-    PATH: newPath
+    PATH: newPath,
+    ...getWindowsSdkEnv(msvcBin)
   };
 }
 

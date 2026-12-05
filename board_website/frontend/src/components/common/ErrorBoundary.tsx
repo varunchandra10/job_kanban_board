@@ -98,7 +98,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public copyDiagnosticInfo = () => {
     const { error, errorInfo } = this.state;
     const diagnosticPayload = [
-      `Job Tracker Error Report`,
+      `Tracksey Error Report`,
       `Time: ${new Date().toISOString()}`,
       `URL: ${window.location.href}`,
       `User Agent: ${navigator.userAgent}`,

@@ -382,7 +382,7 @@ exports.googleCallback = async (req, res) => {
       <!DOCTYPE html><html><body style="font-family:sans-serif;background:#09090b;color:#f87171;text-align:center;padding:50px;">
         <h2>Google Authentication Canceled</h2>
         <p>${error || 'No authorization code provided.'}</p>
-        <p>You can close this tab and return to Job Tracker.</p>
+        <p>You can close this tab and return to Tracksey.</p>
       </body></html>
     `);
   }
@@ -528,7 +528,7 @@ exports.googleCallback = async (req, res) => {
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Job Tracker - Authenticated</title>
+        <title>Tracksey - Authenticated</title>
         <style>
           body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #09090b; color: #f4f4f5; text-align: center; }
           .card { background: #18181b; padding: 48px 40px; border-radius: 20px; border: 1px solid #27272a; max-width: 440px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7); }
@@ -547,7 +547,7 @@ exports.googleCallback = async (req, res) => {
           <h1>Signed In Successfully!</h1>
           <p>Authenticated as <strong>${profile.name || cleanEmail}</strong>.<br>You are now connected. Return to the Job Tracker desktop app.</p>
           <a href="jobtracker://auth?token=${encodeURIComponent(token)}" class="btn" id="openBtn">
-            <span>Open Job Tracker Desktop</span> &rarr;
+            <span>Open Tracksey Desktop</span> &rarr;
           </a>
           <div>
             <div class="badge"><span class="dot"></span>Desktop App Connected</div>

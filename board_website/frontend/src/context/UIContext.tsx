@@ -35,12 +35,26 @@ export interface UIContextType {
   setViewMode: (mode: ViewMode) => void;
   activeAppCategory: ApplicationCategory;
   setActiveAppCategory: (cat: ApplicationCategory) => void;
+  boardLayout: 'board' | 'table';
+  setBoardLayout: (layout: 'board' | 'table') => void;
+  boardQuickFilter: 'all' | 'dueSoon' | 'followUp';
+  setBoardQuickFilter: React.Dispatch<React.SetStateAction<'all' | 'dueSoon' | 'followUp'>>;
+  isFocusSprintOpen: boolean;
+  setIsFocusSprintOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  dsaCategory: string;
+  setDsaCategory: (cat: string) => void;
+  dsaViewMode: 'patterns' | 'due' | 'table';
+  setDsaViewMode: (mode: 'patterns' | 'due' | 'table') => void;
+  dsaAllExpanded: boolean | null;
+  setDsaAllExpanded: React.Dispatch<React.SetStateAction<boolean | null>>;
   activeCountry: string;
   setActiveCountry: (country: string) => void;
   activeMobileStage: ApplicationStage | 'Calendar';
   setActiveMobileStage: (st: ApplicationStage | 'Calendar') => void;
   activeLearningCategory: LearningCategory;
   setActiveLearningCategory: (cat: LearningCategory) => void;
+  learningsLayout: 'board' | 'table';
+  setLearningsLayout: (layout: 'board' | 'table') => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
 
@@ -125,9 +139,16 @@ export const UIProvider: React.FC<UIProviderProps> = ({
   // Views & filters
   const [viewMode, setViewMode] = useState<ViewMode>('apps');
   const [activeAppCategory, setActiveAppCategory] = useState<ApplicationCategory>('All');
+  const [boardLayout, setBoardLayout] = useState<'board' | 'table'>('board');
+  const [boardQuickFilter, setBoardQuickFilter] = useState<'all' | 'dueSoon' | 'followUp'>('all');
+  const [isFocusSprintOpen, setIsFocusSprintOpen] = useState<boolean>(false);
+  const [dsaCategory, setDsaCategory] = useState<string>('All');
+  const [dsaViewMode, setDsaViewMode] = useState<'patterns' | 'due' | 'table'>('patterns');
+  const [dsaAllExpanded, setDsaAllExpanded] = useState<boolean | null>(null);
   const [activeCountry, setActiveCountry] = useState<string>('');
   const [activeMobileStage, setActiveMobileStage] = useState<ApplicationStage | 'Calendar'>('Bookmarked');
   const [activeLearningCategory, setActiveLearningCategory] = useState<LearningCategory>('All');
+  const [learningsLayout, setLearningsLayout] = useState<'board' | 'table'>('board');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Modals & Panels
@@ -337,12 +358,26 @@ export const UIProvider: React.FC<UIProviderProps> = ({
         setViewMode,
         activeAppCategory,
         setActiveAppCategory,
+        boardLayout,
+        setBoardLayout,
+        boardQuickFilter,
+        setBoardQuickFilter,
+        isFocusSprintOpen,
+        setIsFocusSprintOpen,
+        dsaCategory,
+        setDsaCategory,
+        dsaViewMode,
+        setDsaViewMode,
+        dsaAllExpanded,
+        setDsaAllExpanded,
         activeCountry,
         setActiveCountry,
         activeMobileStage,
         setActiveMobileStage,
         activeLearningCategory,
         setActiveLearningCategory,
+        learningsLayout,
+        setLearningsLayout,
         searchQuery,
         setSearchQuery,
         toast,

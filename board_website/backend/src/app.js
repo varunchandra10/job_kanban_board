@@ -276,9 +276,9 @@ app.use((req, res) => {
   res.status(200).send(`
     <!DOCTYPE html>
     <html lang="en">
-    <head><meta charset="UTF-8"><title>Job Tracker API</title></head>
+    <head><meta charset="UTF-8"><title>Tracksey API</title></head>
     <body style="font-family: sans-serif; padding: 2rem; background: #09090b; color: #f4f4f5;">
-      <h2>🚀 Job Tracker Backend Server Active</h2>
+      <h2>🚀 Tracksey Backend Server Active</h2>
       <p>API endpoints are live at <code>http://localhost:${config.port}/api</code></p>
       <p>To view the React frontend UI, run <code>npm run dev</code> from <code>board_website/frontend</code> or build with <code>npm run build</code>.</p>
     </body>

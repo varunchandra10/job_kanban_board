@@ -85,6 +85,9 @@ exports.createApplication = (req, res, next) => {
       .run(b.company, b.role || '', b.country || '', b.city || '', b.date_applied || '', targetStage, cat, b.portal_url || '', b.portal_user || '', portalPass, b.portal_notes || '', b.custom_tags || '', userId);
 
     const id = Number(r.lastInsertRowid);
+    if (targetStage === 'Interviewing' && !b.interview_date) {
+      b.interview_date = new Date().toISOString().slice(0, 10);
+    }
     patch('applications', id, b, userId);
 
     if (b.stage && b.stage !== targetStage) {
@@ -114,11 +117,15 @@ exports.updateApplication = (req, res, next) => {
     const userId = getEffectiveUserId(req);
     if (!userId) return res.status(401).json({ error: 'Please log in' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid application ID' });
     const b = { ...(req.body || {}) };
     delete b.user_id;
     delete b.id;
     if (b.stage) {
       move(id, b.stage, null, userId);
+      if (b.stage === 'Interviewing' && !b.interview_date) {
+        delete b.interview_date;
+      }
     }
     patch('applications', id, b, userId);
     res.json({ ok: 1 });
@@ -191,6 +198,7 @@ exports.moveApplication = (req, res, next) => {
     const userId = getEffectiveUserId(req);
     if (!userId) return res.status(401).json({ error: 'Please log in' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid application ID' });
     const { stage, before } = req.body;
     move(id, stage, before, userId);
     res.json({ ok: 1 });

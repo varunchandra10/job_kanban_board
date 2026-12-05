@@ -119,7 +119,7 @@ async function sendStreakPushNotification(user, reminderType, streak, stats = {}
   let body = '';
 
   if (isZeroStreak) {
-    title = 'Job Tracker • Start Your Journey';
+    title = 'Tracksey • Start Your Journey';
     body = "In today's tough market, consistency sets you apart. Submit 1 application and log 1 study topic to build your streak.";
   } else {
     title = `Streak Safeguard • ${numStreak}d Streak`;

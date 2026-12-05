@@ -79,7 +79,35 @@
     '&url=' + encodeURIComponent(window.location.href) +
     '&notes=' + encodeURIComponent(notes);
 
-  var w = 460, h = 760;
-  var x = Math.max(0, (window.screen.availWidth || window.screen.width) - w - 24);
-  window.open(origin + '/clipper' + q, 'jt_clipper', 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=' + w + ',height=' + h + ',top=24,left=' + x);
+  var existing = document.getElementById('tracksey-clipper-modal');
+  if (existing) {
+    existing.remove();
+    return;
+  }
+
+  var modal = document.createElement('div');
+  modal.id = 'tracksey-clipper-modal';
+  modal.style.cssText = 'position:fixed;top:18px;right:18px;width:min(430px,calc(100vw - 24px));height:min(650px,calc(100vh - 36px));z-index:2147483647;border-radius:20px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);background:#0e0f12;';
+
+  var iframe = document.createElement('iframe');
+  iframe.src = origin + '/clipper' + q + '&embed=1';
+  iframe.title = 'Tracksey Job Clipper';
+  iframe.style.cssText = 'width:100%;height:100%;border:0;display:block;';
+  modal.appendChild(iframe);
+  document.body.appendChild(modal);
+
+  function closeModal() {
+    var el = document.getElementById('tracksey-clipper-modal');
+    if (el) el.remove();
+    window.removeEventListener('message', onMsg);
+    window.removeEventListener('keydown', onKey);
+  }
+  function onMsg(e) {
+    if (e && e.data && e.data.type === 'tracksey_clipper_close') closeModal();
+  }
+  function onKey(e) {
+    if (e && e.key === 'Escape') closeModal();
+  }
+  window.addEventListener('message', onMsg);
+  window.addEventListener('keydown', onKey);
 })();

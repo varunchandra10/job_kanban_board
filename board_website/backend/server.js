@@ -6,7 +6,7 @@ let server;
 if (!process.env.VERCEL) {
   server = app.listen(config.port, () => {
     console.log('=======================================================');
-    console.log(`🚀 Job Tracker Modern Server running on port ${config.port}`);
+    console.log(`🚀 Tracksey Modern Server running on port ${config.port}`);
     console.log(`📍 Local URL:     http://localhost:${config.port}`);
     console.log(`💾 Database:      ${config.dbPath}`);
     console.log(`📁 Upload Dir:    ${config.uploadDir}`);

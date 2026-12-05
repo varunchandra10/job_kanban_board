@@ -86,3 +86,5 @@ desktop_app/installer_src/target/
 src-tauri/*.key
 desktop_app/src-tauri/*.key
 dist-desktop/
+
+SKILL.md

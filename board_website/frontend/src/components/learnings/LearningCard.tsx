@@ -14,31 +14,31 @@ import {
   Terminal,
   Lightbulb,
   X,
-  Tag,
+  Briefcase,
 } from 'lucide-react';
 
 interface LearningCardProps {
   learning: Learning;
+  trackColor?: string;
 }
 
-export const LearningCard: React.FC<LearningCardProps> = React.memo(({ learning: l }) => {
+export const LearningCard: React.FC<LearningCardProps> = React.memo(({ learning: l, trackColor }) => {
   const { openEditLearningModal, deleteLearning } = useApp();
 
-  const trackObj = LEARNING_TRACKS.find(t => t.id === l.category) || LEARNING_TRACKS[0];
+  const trackObj =
+    LEARNING_TRACKS.find(
+      t => t.id.toLowerCase() === (l.category || '').toLowerCase() || t.name.toLowerCase() === (l.category || '').toLowerCase()
+    ) || LEARNING_TRACKS[0];
+  const accentColor = trackColor || trackObj.color || '#f97316';
 
   const getTrackIcon = (catId: string) => {
-    switch (catId) {
-      case 'DSA':
-        return <Code size={15} />;
-      case 'AI/ML/NLP/CV':
-        return <BrainCircuit size={15} />;
-      case 'CS SUBJECTS':
-        return <Terminal size={15} />;
-      case 'GENERAL APTITUDE':
-        return <Lightbulb size={15} />;
-      default:
-        return <BookOpen size={15} />;
-    }
+    const n = (catId || '').toLowerCase();
+    if (n.includes('aptitude') || n.includes('logic') || n.includes('reason')) return <Lightbulb size={15} />;
+    if (n.includes('code') || n.includes('coding') || n.includes('dsa') || n.includes('algo')) return <Code size={15} />;
+    if (n.includes('ai') || n.includes('ml') || n.includes('dl') || n.includes('cv') || n.includes('nlp')) return <BrainCircuit size={15} />;
+    if (n.includes('cs') || n.includes('system') || n.includes('terminal') || n.includes('dev')) return <Terminal size={15} />;
+    if (n.includes('project') || n.includes('work')) return <Briefcase size={15} />;
+    return <BookOpen size={15} />;
   };
 
 
@@ -63,7 +63,7 @@ export const LearningCard: React.FC<LearningCardProps> = React.memo(({ learning:
 
   return (
     <div
-      className="group relative cursor-pointer rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181b] p-3.5 shadow-xs hover:shadow-md hover:border-orange-400/60 dark:hover:border-orange-500/50 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+      className="group relative cursor-pointer rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-3 shadow-xs hover:shadow-md hover:border-orange-400/60 dark:hover:border-orange-500/40 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
       onClick={() => openEditLearningModal(l)}
       onKeyDown={(e) => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
@@ -97,16 +97,16 @@ export const LearningCard: React.FC<LearningCardProps> = React.memo(({ learning:
         <div
           className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover:scale-105"
           style={{
-            backgroundColor: `${trackObj.color}15`,
-            borderColor: `${trackObj.color}35`,
-            color: trackObj.color,
+            backgroundColor: `${accentColor}15`,
+            borderColor: `${accentColor}35`,
+            color: accentColor,
           }}
         >
           {getTrackIcon(l.category)}
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-[13px] leading-snug text-slate-900 dark:text-slate-100 line-clamp-2 m-0 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+          <h3 className="font-semibold text-[13px] leading-snug text-slate-900 dark:text-slate-100 line-clamp-2 m-0 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
             {l.title}
           </h3>
 

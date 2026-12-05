@@ -11,6 +11,7 @@ import {
   decryptApplicationsFromStorage,
 } from '../utils/security';
 import { generateTempNumericId } from '../utils/idGenerator';
+import { soundEffects } from '../utils/soundEffects';
 
 export const isApplicationBookmarked = (app: Application): boolean => {
   return Boolean(
@@ -141,6 +142,7 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
       ...prev.map(a => (a.stage === newApp.stage ? { ...a, position: (a.position ?? 0) + 1 } : a))
     ]);
     showToast(`Added application for ${newApp.company}`);
+    soundEffects.play('chime');
 
     onApplicationAdded(newApp);
 
@@ -286,6 +288,15 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
     }
 
     const prevApps = [...applications];
+    const targetBeforeMove = applications.find(a => a.id === id);
+    const shouldStampInterviewDate = Boolean(
+      targetBeforeMove &&
+      targetBeforeMove.stage !== 'Interviewing' &&
+      stage === 'Interviewing' &&
+      !targetBeforeMove.interview_date
+    );
+    const autoInterviewDate = shouldStampInterviewDate ? new Date().toLocaleDateString('en-CA') : undefined;
+
     setApplications(prev => {
       const target = prev.find(a => a.id === id);
       if (!target) return prev;
@@ -309,7 +320,11 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
         }
       }
 
-      const updatedTarget = { ...target, stage };
+      const updatedTarget = {
+        ...target,
+        stage,
+        ...(autoInterviewDate ? { interview_date: autoInterviewDate } : {}),
+      };
       targetStageApps.splice(insertIndex, 0, updatedTarget);
 
       const normalizedTargetApps = targetStageApps.map((a, pos) => ({
@@ -342,6 +357,7 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
       return [...normalizedTargetApps, ...remainingApps];
     });
 
+    soundEffects.play('swoosh');
     showToast(`Moved to ${stage}`, () => {
       setApplications(prevApps);
     });
@@ -350,8 +366,14 @@ export const ApplicationsProvider: React.FC<ApplicationsProviderProps> = ({
       const effectiveId = resolveId(id);
       const effectiveBefore = before != null ? resolveId(before) : undefined;
       await api.moveApplication(effectiveId, stage, effectiveBefore);
+      if (autoInterviewDate) {
+        await api.updateApplication(effectiveId, { interview_date: autoInterviewDate });
+      }
     } catch (err) {
       enqueueMutation('move_application', { stage, before }, undefined, id);
+      if (autoInterviewDate) {
+        enqueueMutation('update_application', { interview_date: autoInterviewDate }, undefined, id);
+      }
     }
   };
 

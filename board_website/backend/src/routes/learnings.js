@@ -13,7 +13,7 @@ function renderUnsubscribeHtml({ success, title, message, actionUrl, actionText 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title} - Job Tracker</title>
+  <title>${title} - Tracksey</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -112,7 +112,7 @@ function renderUnsubscribeHtml({ success, title, message, actionUrl, actionText 
       <a href="https://kanban-board-job.vercel.app/" class="btn btn-secondary">Return to Job Tracker</a>
     </div>
     <div class="footer">
-      Job Tracker &bull; 100% private to your Google Drive
+      Tracksey &bull; 100% private to your Google Drive
     </div>
   </div>
 </body>

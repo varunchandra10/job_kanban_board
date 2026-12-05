@@ -153,7 +153,7 @@ const config = {
     secure: process.env.SMTP_SECURE === 'true',
     user: (process.env.SMTP_USER || '').trim(),
     pass: (process.env.SMTP_PASS || '').trim(),
-    from: (process.env.SMTP_FROM || '"Job Tracker" <varunchandra1009@gmail.com>').trim()
+    from: (process.env.SMTP_FROM || '"Tracksey" <varunchandra1009@gmail.com>').trim()
   },
   vapid: {
     publicKey: (process.env.VAPID_PUBLIC_KEY || 'BM8RxD8RPZbQwLzyiZElnFzL1Osqf-3x_sKN7JB1vfftDLAKVkyOAakE5kDnxIdWJlh8BqXSLvs2I0WU6wVHcsA').trim(),

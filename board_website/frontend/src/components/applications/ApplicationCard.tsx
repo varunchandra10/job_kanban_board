@@ -8,7 +8,7 @@ import { CompanyLogo } from '../common/CompanyLogo';
 import {
   MapPin,
   Calendar,
-  MoreHorizontal,
+  MoreVertical,
   Key,
   AlertCircle,
   Clock,
@@ -49,6 +49,7 @@ const areApplicationCardPropsEqual = (
     prevProps.application.resume_path === nextProps.application.resume_path &&
     prevProps.application.cover_letter_path === nextProps.application.cover_letter_path &&
     prevProps.application.date_applied === nextProps.application.date_applied &&
+    prevProps.application.interview_date === nextProps.application.interview_date &&
     prevProps.application.portal_pass === nextProps.application.portal_pass &&
     prevProps.inBookmarkColumn === nextProps.inBookmarkColumn
   );
@@ -197,7 +198,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
 
   return (
     <div
-      className={`group relative cursor-pointer rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181b] p-3.5 shadow-xs hover:shadow-md hover:border-blue-400/60 dark:hover:border-indigo-500/50 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
+      className={`group relative cursor-grab active:cursor-grabbing rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-3 shadow-xs hover:shadow-md hover:border-orange-400/60 dark:hover:border-orange-500/40 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 ${
         isMenuOpen ? 'z-30' : 'z-auto'
       }`}
       draggable
@@ -215,7 +216,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
       data-id={app.id}
     >
       {/* Top subtle hover accent */}
-      <div className="pointer-events-none absolute inset-x-4 top-0 h-[2px] bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-0 transition-opacity group-hover:opacity-100 rounded-t-full" />
+      <div className="pointer-events-none absolute inset-x-4 top-0 h-[2px] bg-gradient-to-r from-transparent via-orange-500 to-transparent opacity-0 transition-opacity group-hover:opacity-100 rounded-t-full" />
 
       {/* Action Buttons Top-Right */}
       <div
@@ -241,53 +242,25 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
           <Bookmark size={12} className={isItemBookmarked ? 'fill-current stroke-[2.2]' : 'stroke-[2]'} />
         </button>
 
-        {/* Quick Follow-Up Email Button (appears on hover) */}
-        <button
-          type="button"
-          className="hidden group-hover:flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/10 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 hover:border-blue-200 dark:hover:border-blue-500/20 transition-all cursor-pointer"
-          title="Draft follow-up email"
-          aria-label="Draft follow-up email"
-          onClick={(e) => {
-            e.stopPropagation();
-            openFollowUpModal(app);
-          }}
-        >
-          <Mail size={12} strokeWidth={2.2} />
-        </button>
-
-        {/* Quick Delete '✕' Button (appears on hover) */}
-        <button
-          type="button"
-          className="hidden group-hover:flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/10 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 hover:border-red-200 dark:hover:border-red-500/20 transition-all cursor-pointer"
-          title="Delete application"
-          aria-label="Delete application"
-          onClick={(e) => {
-            e.stopPropagation();
-            deleteApplication(app.id);
-          }}
-        >
-          <X size={12} strokeWidth={2.5} />
-        </button>
-
-        {/* 3-Dots Quick Move Button */}
+        {/* 3 Vertical Dots Quick Menu Button */}
         <button
           type="button"
           className="flex h-6 w-6 items-center justify-center rounded-md border border-transparent hover:border-slate-200 dark:hover:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all cursor-pointer"
-          title="Quick move to stage"
-          aria-label="Move application stage"
+          title="More options"
+          aria-label="More options"
           aria-expanded={isMenuOpen}
           onClick={(e) => {
             e.stopPropagation();
             setIsMenuOpen(!isMenuOpen);
           }}
         >
-          <MoreHorizontal size={14} />
+          <MoreVertical size={14} />
         </button>
 
         {/* Quick Move Dropdown */}
         {isMenuOpen && (
           <div
-            className="absolute right-0 top-full mt-1.5 w-48 overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1f1f23] py-1 shadow-xl z-50 text-slate-800 dark:text-slate-200"
+            className="absolute right-0 top-full mt-1.5 w-52 overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1f1f23] py-1 shadow-xl z-50 text-slate-800 dark:text-slate-200"
             role="menu"
             onClick={(e) => e.stopPropagation()}
           >
@@ -302,7 +275,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
                 role="menuitem"
                 className={`flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer ${
                   app.stage === st
-                    ? 'font-bold text-blue-600 dark:text-indigo-400 bg-blue-50/50 dark:bg-indigo-500/10'
+                    ? 'font-semibold text-orange-600 dark:text-orange-400 bg-orange-50/60 dark:bg-orange-500/10'
                     : 'text-slate-700 dark:text-slate-300'
                 }`}
                 onClick={() => {
@@ -312,7 +285,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
               >
                 <span className="truncate">{st}</span>
                 {app.stage === st && (
-                  <Check size={13} className="shrink-0 text-blue-600 dark:text-indigo-400" />
+                  <Check size={13} className="shrink-0 text-orange-600 dark:text-orange-400" />
                 )}
               </button>
             ))}
@@ -323,13 +296,13 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
             <button
               type="button"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:bg-purple-50 dark:hover:bg-purple-500/10 cursor-pointer"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:bg-purple-50 dark:hover:bg-purple-500/10 cursor-pointer whitespace-nowrap"
               onClick={() => {
                 closeMenu();
                 toggleBookmark(app.id);
               }}
             >
-              <Bookmark size={13} className={isItemBookmarked ? 'fill-current' : ''} />
+              <Bookmark size={13} className={isItemBookmarked ? 'fill-current shrink-0' : 'shrink-0'} />
               <span>{isItemBookmarked ? 'Remove bookmark' : 'Bookmark for quick access'}</span>
             </button>
 
@@ -363,15 +336,15 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
       </div>
 
       {/* Company Logo and Role Title */}
-      <div className="flex items-start gap-3 pr-28">
-        <CompanyLogo company={app.company} size={34} />
+      <div className="flex items-start gap-2.5 pr-14">
+        <CompanyLogo company={app.company} size={32} />
 
-        <div className="min-w-0 flex-1 pt-0.5">
-          <h3 className="m-0 truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100">
+        <div className="min-w-0 flex-1">
+          <h3 className="m-0 truncate text-[13.5px] font-semibold leading-tight text-slate-900 dark:text-slate-100">
             {app.company}
           </h3>
 
-          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-zinc-400">
             {app.role || 'Software Engineer'}
           </p>
         </div>
@@ -380,7 +353,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
       {/* Card Details: Metadata, Dates, Badges & Tags */}
       <>
           {/* Metadata (Location & Dates) */}
-          <div className="mt-3 space-y-1.5 border-t border-slate-100 dark:border-white/5 pt-2.5">
+          <div className="mt-2.5 space-y-1 border-t border-slate-100 dark:border-white/[0.06] pt-2">
         {locationString && (
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <MapPin size={13} className="shrink-0 text-slate-400 dark:text-slate-500" />
@@ -418,6 +391,13 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
             )}
           </span>
         </div>
+
+        {app.interview_date && (
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <Clock size={12} className="shrink-0" />
+            <span className="truncate">Interview: {formatDate(app.interview_date)}</span>
+          </div>
+        )}
 
         {app.deadline && deadlineStatus && deadlineStatus !== 'normal' && (
           <div
@@ -504,7 +484,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
               }}
             >
               <FileText size={10} />
-              <span>resume</span>
+              <span>Resume</span>
               <ExternalLink size={9} />
             </button>
           );
@@ -524,7 +504,7 @@ const ApplicationCardComponent: React.FC<ApplicationCardProps> = ({
               }}
             >
               <FileText size={10} />
-              <span>cover_letter</span>
+              <span>Cover Letter</span>
               <ExternalLink size={9} />
             </button>
           );

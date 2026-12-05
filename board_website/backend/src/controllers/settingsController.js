@@ -72,6 +72,7 @@ exports.updateVersion = (req, res, next) => {
     const userId = req.user?.id || null;
     if (!userId) return res.status(401).json({ error: 'Authentication required' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid resume version ID' });
     patch('resume_versions', id, req.body, userId);
     res.json({ ok: 1 });
   } catch (err) {
@@ -84,6 +85,7 @@ exports.deleteVersion = (req, res, next) => {
     const userId = req.user?.id || null;
     if (!userId) return res.status(401).json({ error: 'Authentication required' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid resume version ID' });
     db.prepare('update applications set resume_version_id=null where resume_version_id=? and user_id=?').run(id, userId);
     db.prepare('delete from resume_versions where id=? and user_id=?').run(id, userId);
     res.json({ ok: 1 });
@@ -97,6 +99,7 @@ exports.getVersionPdf = (req, res, next) => {
     const userId = req.user?.id || null;
     if (!userId) return res.status(401).json({ error: 'Authentication required' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid resume version ID' });
     const r = db.prepare('select pdf_data from resume_versions where id=? and user_id=?').get(id, userId);
     if (!r || !r.pdf_data) {
       return res.status(404).json({ error: 'PDF not found' });

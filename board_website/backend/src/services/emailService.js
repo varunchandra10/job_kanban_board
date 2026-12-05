@@ -26,7 +26,7 @@ function getTransporter() {
 async function sendPasswordResetEmail(toEmail, code) {
   const mailer = getTransporter();
 
-  const fromAddress = config.smtp.from || `"Job Tracker" <${config.smtp.user}>`;
+  const fromAddress = config.smtp.from || `"Tracksey" <${config.smtp.user}>`;
 
   const htmlContent = `
 <!DOCTYPE html>
@@ -34,7 +34,7 @@ async function sendPasswordResetEmail(toEmail, code) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reset Your Job Tracker Password</title>
+  <title>Reset Your Tracksey Password</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -132,13 +132,13 @@ async function sendPasswordResetEmail(toEmail, code) {
 <body>
   <div class="email-container">
     <div class="header">
-      <h1>Job Tracker</h1>
+      <h1>Tracksey</h1>
       <p>Your Private Career &amp; Learning Hub</p>
     </div>
     <div class="content">
       <h2>Password Reset Verification</h2>
       <p>Hello,</p>
-      <p>We received a request to reset the password for your Job Tracker account (<strong>${toEmail}</strong>). Enter the verification code below to set a new password:</p>
+      <p>We received a request to reset the password for your Tracksey account (<strong>${toEmail}</strong>). Enter the verification code below to set a new password:</p>
       
       <div class="code-box">
         <div class="code-digits">${code}</div>
@@ -149,10 +149,10 @@ async function sendPasswordResetEmail(toEmail, code) {
         <strong>Security Tip:</strong> Never share this code with anyone. If you did not request this password reset, no action is required and your account remains safe.
       </div>
 
-      <p style="margin-bottom: 0;">Best regards,<br><strong>The Job Tracker Team</strong></p>
+      <p style="margin-bottom: 0;">Best regards,<br><strong>The Tracksey Team</strong></p>
     </div>
     <div class="footer">
-      &copy; ${new Date().getFullYear()} Job Tracker &bull; 100% User-Owned Google Drive &amp; Local Storage
+      &copy; ${new Date().getFullYear()} Tracksey &bull; 100% User-Owned Google Drive &amp; Local Storage
     </div>
   </div>
 </body>
@@ -160,7 +160,7 @@ async function sendPasswordResetEmail(toEmail, code) {
   `;
 
   const textContent = `
-Job Tracker - Password Reset Verification
+Tracksey - Password Reset Verification
 
 We received a request to reset your password for: ${toEmail}
 
@@ -169,13 +169,13 @@ Your 6-Digit Verification Code: ${code}
 This code is valid for 15 minutes.
 If you did not request this change, you can safely ignore this email.
 
-The Job Tracker Team
+The Tracksey Team
   `.trim();
 
   const mailOptions = {
     from: fromAddress,
     to: toEmail,
-    subject: `Your Job Tracker Verification Code: ${code}`,
+    subject: `Your Tracksey Verification Code: ${code}`,
     text: textContent,
     html: htmlContent
   };
@@ -197,7 +197,7 @@ async function sendStreakReminderEmail(user, reminderType, streak = 0, stats = {
   const mailer = getTransporter();
   const toEmail = user.email;
   const userName = user.name || 'there';
-  const fromAddress = config.smtp.from || `"Job Tracker" <${config.smtp.user}>`;
+  const fromAddress = config.smtp.from || `"Tracksey" <${config.smtp.user}>`;
 
   const appCount = stats.todayAppCount || 0;
   const minsCount = stats.todayMinutes || 0;
@@ -216,7 +216,7 @@ async function sendStreakReminderEmail(user, reminderType, streak = 0, stats = {
   let streakBadge = '';
   let headline = '';
   let bodyParagraph = '';
-  let ctaText = 'Open Job Tracker →';
+  let ctaText = 'Open Tracksey →';
 
   if (isZeroStreak) {
     subject = 'Start your journey today: Build your daily streak with us';
@@ -447,7 +447,7 @@ async function sendStreakReminderEmail(user, reminderType, streak = 0, stats = {
     </div>
 
     <div class="footer">
-      Job Tracker &bull; 100% private to your Google Drive<br>
+      Tracksey &bull; 100% private to your Google Drive<br>
       <a href="${unsubUrl}">Unsubscribe from streak alerts</a> &bull; <a href="${settingsUrl}">Notification Settings</a>
     </div>
   </div>
@@ -456,7 +456,7 @@ async function sendStreakReminderEmail(user, reminderType, streak = 0, stats = {
   `.trim();
 
   const textContent = `
-Job Tracker - ${isZeroStreak ? 'Start Your Journey' : 'Streak Safeguard'}
+Tracksey - ${isZeroStreak ? 'Start Your Journey' : 'Streak Safeguard'}
 
 Hello ${userName},
 
@@ -474,12 +474,12 @@ Today's Status:
 - Apply to 1+ Job Role: ${hasAppDone ? 'Completed' : 'Pending'}
 - 1+ Study Topic or DSA Solved: ${hasStudyDone ? 'Completed' : 'Pending'}
 
-Open Job Tracker: ${appUrl}
+Open Tracksey: ${appUrl}
 
 Unsubscribe from streak alerts: ${unsubUrl}
 Notification Settings: ${settingsUrl}
 
-The Job Tracker Team
+The Tracksey Team
   `.trim();
 
   const mailOptions = {

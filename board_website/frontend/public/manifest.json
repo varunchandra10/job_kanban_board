@@ -1,11 +1,11 @@
 {
-  "name": "Job Tracker - Career Workflow",
-  "short_name": "Job Tracker",
-  "description": "Smart Kanban job search tracker with daily streak safeguard reminders & DSA practice.",
+  "name": "Tracksey - Career & Consistency Hub",
+  "short_name": "Tracksey",
+  "description": "Track + Consistency: Smart Kanban job search tracker with daily streak safeguard reminders & DSA practice.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0c0e",
-  "theme_color": "#ea580c",
+  "background_color": "#0B0F19",
+  "theme_color": "#38BDF8",
   "icons": [
     {
       "src": "/favicon.png",
@@ -14,7 +14,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "/favicon.png",
+      "src": "/logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

@@ -14,7 +14,7 @@ exports.quickAdd = async (req, res, next) => {
     const userId = getEffectiveUserId(req);
     if (!userId) {
       return res.status(401).json({
-        error: 'Please log in to your Job Tracker account',
+        error: 'Please log in to your Tracksey account',
         loggedOut: true
       });
     }
@@ -39,6 +39,7 @@ exports.quickAdd = async (req, res, next) => {
     const city = (b.city || '').trim();
     const country = (b.country || (currency === 'INR' ? 'IN' : 'US')).trim();
     const dateApplied = b.date_applied || new Date().toISOString().slice(0, 10);
+    const interviewDate = (b.interview_date || (stage === 'Interviewing' ? new Date().toISOString().slice(0, 10) : '')).trim();
     const jdUrl = (b.jd_url || b.url || '').trim();
     const jd = (b.jd || b.description || '').trim();
     const portalNotes = (b.portal_notes || b.notes || '').trim();
@@ -102,12 +103,12 @@ exports.quickAdd = async (req, res, next) => {
     const insertResult = db.prepare(`
       INSERT INTO applications (
         company, role, stage, position, category, deadline, salary, currency, city, country,
-        date_applied, jd_url, jd, portal_notes, custom_tags, recruiter_name, recruiter_email,
+        date_applied, interview_date, jd_url, jd, portal_notes, custom_tags, recruiter_name, recruiter_email,
         resume_version_id, resume_path, cover_letter_path, user_id
-      ) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       company, role, stage, category, deadline, salary, currency, city, country,
-      dateApplied, jdUrl, jd, portalNotes, customTags, recruiterName, recruiterEmail,
+      dateApplied, interviewDate, jdUrl, jd, portalNotes, customTags, recruiterName, recruiterEmail,
       resumeVersionId, resumePath, coverLetterPath, userId
     );
 

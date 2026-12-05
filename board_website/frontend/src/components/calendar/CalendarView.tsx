@@ -153,8 +153,8 @@ export const CalendarView: React.FC = () => {
   const isSelectedToday = selectedDateStr === todayStr;
 
   return (
-    <div className="flex-1 w-full max-w-[1700px] mx-auto p-2.5 sm:p-6 overflow-y-auto">
-      <div className="bg-white dark:bg-[#121215] border border-slate-200 dark:border-white/10 rounded-2xl p-3 sm:p-5 shadow-xs">
+    <div className="flex-1 w-full overflow-y-auto">
+      <div className="bg-white dark:bg-[#141416] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl p-4 sm:p-5">
         {/* Calendar Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-100 dark:border-white/5">
           <div className="flex items-center justify-between sm:justify-start gap-3">

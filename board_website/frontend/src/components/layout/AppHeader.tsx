@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { pomodoroEngine, PomodoroState } from '../../utils/pomodoroEngine';
+import { RubberSegment } from '../animations/RubberSegment';
 
 export const AppHeader: React.FC = () => {
   const navigate = useNavigate();
@@ -116,7 +117,7 @@ export const AppHeader: React.FC = () => {
     : 'Search company, role, notes...';
 
   return (
-    <header className="flex w-full flex-wrap items-center gap-2 sm:gap-3 border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#121214]/95 px-3 py-2 sm:px-6 sm:py-2.5 backdrop-blur-xl lg:flex-nowrap lg:gap-5 lg:px-8 transition-colors">
+    <header className="flex w-full flex-wrap items-center gap-2 sm:gap-3 border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0B0F19]/95 px-3 py-2 sm:px-6 sm:py-2.5 backdrop-blur-xl lg:flex-nowrap lg:gap-5 lg:px-8 transition-colors">
       {/* 1. Brand Logo & Link: Clicking 'Job Tracker' routes to /job-applications when logged in, or / when not logged in */}
       <Link
         to={isAuthenticated ? '/job-applications' : '/'}
@@ -125,112 +126,97 @@ export const AppHeader: React.FC = () => {
           navigate(isAuthenticated ? '/job-applications' : '/');
         }}
         className="group inline-flex shrink-0 items-center gap-2.5 rounded-xl no-underline text-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 cursor-pointer"
-        title={isAuthenticated ? 'Go to Job Applications' : 'Job Tracker Home'}
+        title={isAuthenticated ? 'Go to Job Applications' : 'Tracksey Home'}
       >
         <span className="relative flex h-9 w-9 items-center justify-center">
           <img
             src="/logo.svg"
-            alt="Job Tracker Logo"
+            alt="Tracksey Logo"
             width={34}
             height={34}
-            className="rounded-xl shadow-md shadow-indigo-500/20 transition-transform duration-200 group-hover:scale-105"
+            className="rounded-xl shadow-md shadow-sky-500/20 transition-transform duration-200 group-hover:scale-105"
           />
         </span>
 
         <span className="flex flex-col">
           <span className="text-[15px] font-extrabold leading-tight tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
-            Job Tracker
+            Tracksey
           </span>
           <span className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:block">
-            Career Workflow
+            Track + Consistency
           </span>
         </span>
       </Link>
 
-      {/* 2. Main Navigation: Mode Tabs */}
+      {/* 2. Main Navigation: Mode Tabs (RubberSegment) */}
       <nav
-        className="order-3 flex w-full items-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 p-1 lg:order-none lg:ml-2 lg:w-auto lg:shrink-0"
+        className="order-3 flex w-full items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:order-none lg:ml-2 lg:w-auto lg:shrink-0 lg:overflow-visible"
         aria-label="Main navigation"
       >
-        <button
-          type="button"
-          onClick={() => navigate('/job-applications')}
-          className={`group relative inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 sm:px-4 cursor-pointer border ${
-            isBoardActive
-              ? 'bg-white dark:bg-[#1e1e24] text-blue-600 dark:text-blue-400 shadow-sm border-slate-200/80 dark:border-white/10 font-bold'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-white/5 border-transparent'
-          }`}
-          title="Job applications board"
-        >
-          <Briefcase
-            size={14}
-            className={isBoardActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}
-          />
-          <span className="whitespace-nowrap">Jobs</span>
-          <span
-            className={`inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-              isBoardActive
-                ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            {applications.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate('/learnings')}
-          className={`group relative inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 sm:px-4 cursor-pointer border ${
-            isLearningsActive
-              ? 'bg-white dark:bg-[#1e1e24] text-orange-600 dark:text-orange-400 shadow-sm border-slate-200/80 dark:border-white/10 font-bold'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-white/5 border-transparent'
-          }`}
-          title="Daily learnings"
-        >
-          <BookOpen
-            size={14}
-            className={isLearningsActive ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400 dark:text-slate-500'}
-          />
-          <span className="whitespace-nowrap">Learnings</span>
-          <span
-            className={`inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-              isLearningsActive
-                ? 'bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400'
-                : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            {learnings.length}
-          </span>
-        </button>
-
-        {isDsaEnabled && (
-          <button
-            type="button"
-            onClick={() => navigate('/dsa')}
-            className={`group relative inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 sm:px-4 cursor-pointer border ${
-              isDsaActive
-                ? 'bg-white dark:bg-[#1e1e24] text-purple-600 dark:text-purple-400 shadow-sm border-slate-200/80 dark:border-white/10 font-bold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-white/5 border-transparent'
-            }`}
-            title="DSA & Coding Interview Practice"
-          >
-            <Code2
-              size={14}
-              className={isDsaActive ? 'text-purple-600 dark:text-purple-400' : 'text-slate-400 dark:text-slate-500'}
-            />
-            <span className="whitespace-nowrap">DSA</span>
-            <span
-              className={`inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                isDsaActive
-                  ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400'
-                  : 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              {solvedDsaCount > 0 ? `${solvedDsaCount}/78` : '12'}
-            </span>
-          </button>
-        )}
+        <RubberSegment
+          aria-label="Workspace navigation"
+          size="md"
+          radius={12}
+          inset={3}
+          equalSlots={false}
+          trackColor={theme === 'dark' ? '#141416' : '#f1f5f9'}
+          thumbColor={theme === 'dark' ? '#27272a' : '#ffffff'}
+          textColor={theme === 'dark' ? '#a1a1aa' : '#64748b'}
+          activeTextColor={theme === 'dark' ? '#fafafa' : '#0f172a'}
+          className="border border-slate-200 dark:border-white/10 min-w-full sm:min-w-0 lg:w-auto shrink-0"
+          value={
+            isProfileActive
+              ? ''
+              : isLearningsActive
+                ? '/learnings'
+                : isDsaActive
+                  ? '/dsa'
+                  : '/job-applications'
+          }
+          onChange={(route) => navigate(route)}
+          items={[
+            {
+              value: '/job-applications',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Jobs</span>
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-200">
+                    {applications.length}
+                  </span>
+                </span>
+              ),
+              icon: <Briefcase size={14} />,
+            },
+            {
+              value: '/learnings',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Learnings</span>
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-200">
+                    {learnings.length}
+                  </span>
+                </span>
+              ),
+              icon: <BookOpen size={14} />,
+            },
+            ...(isDsaEnabled
+              ? [
+                  {
+                    value: '/dsa',
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>DSA</span>
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-200">
+                          {solvedDsaCount > 0 ? `${solvedDsaCount}/78` : '12'}
+                        </span>
+                      </span>
+                    ),
+                    icon: <Code2 size={14} />,
+                  },
+                ]
+              : []),
+          ]}
+        />
       </nav>
 
       {/* 3. Search Bar on Board/Learnings/DSA (consistent row across small screens & desktop) */}
@@ -383,7 +369,7 @@ export const AppHeader: React.FC = () => {
             type="button"
             onClick={openAuthModal}
             className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-xs hover:shadow transition-all cursor-pointer"
-            title="Sign in to Job Tracker"
+            title="Sign in to Tracksey"
             aria-label="Log In"
           >
             <LogIn size={15} strokeWidth={2.5} />

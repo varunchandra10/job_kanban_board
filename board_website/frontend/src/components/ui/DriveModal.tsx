@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense, lazy } from 'react';
 import { useApp } from '../../context/AppContext';
+import { JellyRadio } from '../animations/JellyRadio';
+
+const FolderFloat = lazy(() => import('../animations/FolderFloat'));
 import { requestGoogleDriveAccess } from '../../utils/googleAuth';
 import {
   HardDrive,
@@ -272,58 +275,86 @@ export const DriveModal: React.FC = () => {
       }
     >
       <div className="space-y-4">
-        {/* Mode Switch Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
-            <button
-              type="button"
-              onClick={() => setActiveTab('local_storage')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+        {/* Mode Switch Tabs (JellyRadio) */}
+        <div className="flex justify-center">
+          <JellyRadio
+            items={[
+              {
+                value: 'local_storage',
+                label: 'Local Storage',
+                icon: <Database size={13} />,
+              },
+              {
+                value: 'g_drive',
+                label: 'Google Drive',
+                icon: <Cloud size={13} />,
+              },
+              {
+                value: 'sync',
+                label: 'Mirror & Sync',
+                icon: <RotateCcw size={13} className={isSyncing ? 'animate-spin' : ''} />,
+                badge: localDocsCount + driveDocsCount > 0 ? localDocsCount + driveDocsCount : undefined,
+              },
+            ]}
+            value={activeTab}
+            onChange={(val) => setActiveTab(val as 'local_storage' | 'g_drive' | 'sync')}
+            size="md"
+            gap={8}
+            radius={14}
+            swell={0.18}
+            barge={5}
+            shrink={0.05}
+            jelly={1}
+            bounce={0.25}
+            stagger={22}
+            stiffness={580}
+          />
+        </div>
+
+        {/* Interactive Storage Folder Preview */}
+        <div className="flex justify-center pt-1 pb-2">
+          <Suspense fallback={null}>
+            <FolderFloat
+              items={[
+                { label: 'Resumes', value: 'resumes', icon: <FolderOpen size={12} /> },
+                { label: 'Cover Letters', value: 'cover_letters', icon: <FolderCheck size={12} /> },
+                { label: '2-Way Sync', value: 'sync', icon: <RotateCcw size={12} /> },
+              ]}
+              label={activeTab === 'local_storage' ? 'Local Folder' : activeTab === 'g_drive' ? 'Google Drive' : 'Mirror & Sync'}
+              sublabel={
                 activeTab === 'local_storage'
-                  ? 'bg-white dark:bg-[#202024] text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/60 dark:border-white/10'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Database size={13} />
-              <span>Local Storage</span>
-              {storageMode === 'local_storage' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('g_drive')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'g_drive'
-                  ? 'bg-white dark:bg-[#202024] text-purple-600 dark:text-purple-400 shadow-sm border border-slate-200/60 dark:border-white/10'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Cloud size={13} />
-              <span>Google Drive</span>
-              {storageMode === 'g_drive' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('sync')}
-              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'sync'
-                  ? 'bg-white dark:bg-[#202024] text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/60 dark:border-white/10'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <RotateCcw size={13} className={isSyncing ? 'animate-spin' : ''} />
-              <span>Mirror &amp; Sync</span>
-              {(localDocsCount > 0 || driveDocsCount > 0) && (
-                <span className="px-1.5 py-0.2 bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 rounded-full text-[9px] font-bold">
-                  {localDocsCount + driveDocsCount}
-                </span>
-              )}
-            </button>
-          </div>
+                  ? `${localDocsCount} local files`
+                  : activeTab === 'g_drive'
+                    ? `${driveDocsCount} cloud files`
+                    : `${localDocsCount + driveDocsCount} total docs`
+              }
+              trigger="hover"
+              closeOnSelect
+              physics
+              drift={0.45}
+              onSelect={(val) => {
+                if (val === 'sync') setActiveTab('sync');
+              }}
+              folderColor={activeTab === 'g_drive' ? '#1e1b4b' : '#1e293b'}
+              frontColor={activeTab === 'g_drive' ? '#4338ca' : '#334155'}
+              paperColor="#f8fafc"
+              itemColor="#ffffff"
+              itemTextColor="#0f172a"
+              labelColor="#f8fafc"
+              width={200}
+              height={120}
+              radius={14}
+              spread={175}
+              lift={22}
+              tilt={7}
+              flapAngle={34}
+              restAngle={14}
+              openDuration={480}
+              stagger={40}
+              bounce={0.28}
+            />
+          </Suspense>
+        </div>
         </div>
 
         {/* Modal Body */}
@@ -540,7 +571,7 @@ export const DriveModal: React.FC = () => {
               <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-slate-400">
                 <ShieldCheck size={16} className="text-emerald-500 shrink-0 mt-0.5" />
                 <span>
-                  Your Google Drive tokens remain strictly in your browser. The app only creates and accesses files inside your dedicated Job Tracker folder.
+                  Your Google Drive tokens remain strictly in your browser. The app only creates and accesses files inside your dedicated Tracksey folder.
                 </span>
               </div>
             </div>

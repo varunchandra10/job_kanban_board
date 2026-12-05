@@ -54,3 +54,71 @@ html, body, #root, * {
     transform: translateX(100%);
   }
 }
+
+@keyframes tracksey-star-fill-up {
+  0%, 4% {
+    transform: translateY(34px);
+  }
+  44%, 100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes tracksey-arc-top-fill {
+  0%, 42% {
+    stroke-dashoffset: 100;
+  }
+  62%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tracksey-arc-bottom-fill {
+  0%, 60% {
+    stroke-dashoffset: 100;
+  }
+  82%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tracksey-cycle-fade {
+  0%, 88% {
+    opacity: 1;
+  }
+  96%, 100% {
+    opacity: 0;
+  }
+}
+
+.tracksey-loader-cycle {
+  animation: tracksey-cycle-fade 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tracksey-star-fill-rect {
+  animation: tracksey-star-fill-up 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tracksey-arc-top {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: tracksey-arc-top-fill 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.tracksey-arc-bottom {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: tracksey-arc-bottom-fill 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracksey-loader-cycle,
+  .tracksey-star-fill-rect,
+  .tracksey-arc-top,
+  .tracksey-arc-bottom {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

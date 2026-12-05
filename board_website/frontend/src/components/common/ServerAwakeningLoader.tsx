@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { RefreshCw, Sparkles, CheckCircle2, ArrowRight, Cloud, X } from 'lucide-react';
+import { RefreshCw, Sparkles, ArrowRight, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getApiEndpoint, isTauri } from '../../services/api';
+import { TrackseyLoader } from './TrackseyLoader';
 
 export const ServerAwakeningLoader: React.FC = () => {
   const isClipper = typeof window !== 'undefined' && window.location.pathname.startsWith('/clipper');
@@ -165,23 +166,9 @@ export const ServerAwakeningLoader: React.FC = () => {
         {/* Glow ambient background accent */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-28 bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-purple-500/20 blur-3xl rounded-full pointer-events-none" />
 
-        {/* Center Logo & Spinner */}
-        <div className="relative w-18 h-18 mx-auto mb-4 flex items-center justify-center">
-          {/* Animated Spinner Ring */}
-          {!isReady && (
-            <div className="absolute inset-0 rounded-2xl border-2 border-indigo-500/20 border-t-indigo-600 dark:border-t-indigo-400 animate-spin" />
-          )}
-
-          {/* Logo container */}
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/25 flex items-center justify-center transition-transform">
-            {isReady ? (
-              <CheckCircle2 size={28} className="animate-in zoom-in text-emerald-300" />
-            ) : (
-              <div className="flex items-center justify-center">
-                <Cloud size={28} className="text-white drop-shadow-md animate-pulse" />
-              </div>
-            )}
-          </div>
+        {/* Center Animated Tracksey Logo Loader */}
+        <div className="relative mx-auto mb-4 flex items-center justify-center">
+          <TrackseyLoader size={72} isReady={isReady} />
         </div>
 
         {/* Top Serverless Status Tag */}
@@ -194,7 +181,7 @@ export const ServerAwakeningLoader: React.FC = () => {
 
         {/* Title */}
         <h3 className="font-['Outfit',sans-serif] text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight m-0">
-          {isReady ? 'Server Connected & Ready!' : 'Starting Job Tracker Server...'}
+          {isReady ? 'Server Connected & Ready!' : 'Starting Tracksey Server...'}
         </h3>
 
         {/* Live Status Pill */}

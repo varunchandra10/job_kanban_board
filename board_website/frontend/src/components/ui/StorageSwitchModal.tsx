@@ -302,7 +302,7 @@ export const StorageSwitchModal: React.FC = () => {
               <div className="flex items-start gap-2.5 text-slate-700 dark:text-slate-300">
                 <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Default for Web App:</strong> Recommended when accessing Job Tracker across multiple public web browsers.
+                  <strong>Default for Web App:</strong> Recommended when accessing Tracksey across multiple public web browsers.
                 </span>
               </div>
             </div>

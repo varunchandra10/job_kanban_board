@@ -414,6 +414,12 @@ function runMigrations(db) {
         CREATE INDEX IF NOT EXISTS idx_streak_reminders_lookup ON streak_reminders(user_id, date, slot);
       `);
     }
+
+    if (tableNames.includes('applications')) {
+      try {
+        db.exec(`ALTER TABLE applications ADD COLUMN interview_date TEXT DEFAULT ''`);
+      } catch (_) {}
+    }
   } catch (idxErr) {
     console.warn('[Migrator] Composite index initialization note:', idxErr.message);
   }

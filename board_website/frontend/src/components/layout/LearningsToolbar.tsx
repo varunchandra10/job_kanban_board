@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LearningCategory } from '../../types';
 import {
@@ -7,54 +7,82 @@ import {
   BrainCircuit,
   Terminal,
   Lightbulb,
-  Calendar,
+  Table2,
   Plus,
   Sparkles,
   Briefcase,
   BookOpen,
   X,
   ChevronDown,
+  Layers,
+  Timer,
 } from 'lucide-react';
+import { RubberSegment } from '../animations/RubberSegment';
 
 export const LearningsToolbar: React.FC = () => {
   const {
     learnings,
+    gamification,
+    theme,
     activeLearningCategory,
     setActiveLearningCategory,
+    learningsLayout,
+    setLearningsLayout,
+    isFocusSprintOpen,
+    setIsFocusSprintOpen,
     openAddLearningModal,
     learningTracks,
     deleteLearningTrack,
-    openQuickList,
   } = useApp();
+
+  const [isTrackOpen, setIsTrackOpen] = useState(false);
+  const trackMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (trackMenuRef.current && !trackMenuRef.current.contains(e.target as Node)) {
+        setIsTrackOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const getTrackIcon = (name: string) => {
     const n = (name || '').toLowerCase();
-    if (n.includes('aptitude') || n.includes('logic') || n.includes('reason')) return <Lightbulb size={14} />;
-    if (n.includes('code') || n.includes('dsa') || n.includes('algo') || n.includes('program')) return <Code size={14} />;
-    if (n.includes('ai') || n.includes('ml') || n.includes('data') || n.includes('brain')) return <BrainCircuit size={14} />;
-    if (n.includes('cs') || n.includes('system') || n.includes('terminal') || n.includes('dev')) return <Terminal size={14} />;
-    if (n.includes('design') || n.includes('ui') || n.includes('ux') || n.includes('art')) return <Sparkles size={14} />;
-    if (n.includes('finance') || n.includes('business') || n.includes('econ') || n.includes('market')) return <Briefcase size={14} />;
-    return <BookOpen size={14} />;
+    if (n.includes('aptitude') || n.includes('logic') || n.includes('reason')) return <Lightbulb size={13} />;
+    if (n.includes('code') || n.includes('dsa') || n.includes('algo') || n.includes('program')) return <Code size={13} />;
+    if (n.includes('ai') || n.includes('ml') || n.includes('data') || n.includes('brain')) return <BrainCircuit size={13} />;
+    if (n.includes('cs') || n.includes('system') || n.includes('terminal') || n.includes('dev')) return <Terminal size={13} />;
+    if (n.includes('design') || n.includes('ui') || n.includes('ux') || n.includes('art')) return <Sparkles size={13} />;
+    if (n.includes('finance') || n.includes('business') || n.includes('econ') || n.includes('market')) return <Briefcase size={13} />;
+    return <BookOpen size={13} />;
   };
 
-  const countAll = learnings.length;
-
-  const categories: Array<{
+  const trackOptions: Array<{
     id: LearningCategory;
     label: string;
-    count?: number;
+    count: number;
     icon: React.ReactNode;
-    activeClass: string;
-  }> = [
-    {
-      id: 'All',
-      label: 'All Tracks',
-      count: countAll,
-      icon: <LayoutGrid size={14} />,
-      activeClass: 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-xs',
-    },
-    ...learningTracks.map(t => {
+    canDelete: boolean;
+  }> = useMemo(() => {
+    const mergedTracks = [...learningTracks];
+    const existingCategories = Array.from(new Set(learnings.map(l => l.category).filter(Boolean)));
+    existingCategories.forEach(catName => {
+      if (
+        !mergedTracks.some(
+          t => t.name.toLowerCase() === catName.toLowerCase() || t.id.toLowerCase() === catName.toLowerCase()
+        )
+      ) {
+        mergedTracks.push({
+          id: catName,
+          name: catName,
+          color: '#6366f1',
+        });
+      }
+    });
+
+    const mapped = mergedTracks.map(t => {
       const count = learnings.filter(
         l =>
           (l.category || '').toLowerCase() === t.id.toLowerCase() ||
@@ -65,86 +93,180 @@ export const LearningsToolbar: React.FC = () => {
         label: t.name,
         count,
         icon: getTrackIcon(t.name),
-        activeClass: 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-xs',
+        canDelete: learningTracks.some(lt => lt.id === t.id || lt.name === t.name),
       };
-    }),
-    {
-      id: 'Calendar',
-      label: 'Calendar',
-      icon: <Calendar size={14} />,
-      activeClass: 'bg-cyan-600 text-white border-cyan-600 shadow-xs shadow-cyan-500/20',
-    },
-  ];
+    });
+
+    mapped.sort((a, b) => {
+      if ((a.count > 0) !== (b.count > 0)) return b.count > 0 ? 1 : -1;
+      return 0;
+    });
+
+    return [
+      {
+        id: 'All',
+        label: 'All Tracks',
+        count: learnings.length,
+        icon: <Layers size={13} />,
+        canDelete: false,
+      },
+      ...mapped,
+    ];
+  }, [learnings, learningTracks]);
+
+  const activeTrack =
+    trackOptions.find(
+      t =>
+        t.id.toLowerCase() === activeLearningCategory.toLowerCase() ||
+        t.label.toLowerCase() === activeLearningCategory.toLowerCase()
+    ) || trackOptions[0];
+
+  const totalHours = (gamification.totalMinutes / 60).toFixed(1);
+  const currentStreak = gamification.currentStreak ?? gamification.streak ?? 0;
 
   return (
-    <nav className="flex items-center justify-between gap-1 sm:gap-2 px-2.5 sm:px-6 py-1.5 sm:py-2 bg-white/95 dark:bg-[#121214]/95 border-b border-slate-200 dark:border-white/10 backdrop-blur-md transition-colors relative">
-      {/* Left: Scrollable Category Chips (ending with Calendar) */}
-      <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto min-w-0 shrink lg:flex-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pr-1 sm:pr-2">
-        {categories.map(cat => {
-          const isActive =
-            activeLearningCategory.toLowerCase() === cat.id.toLowerCase() ||
-            activeLearningCategory.toLowerCase() === cat.label.toLowerCase();
-          const canDelete = cat.id !== 'All' && cat.id !== 'Calendar';
+    <nav className="flex flex-wrap items-center justify-between gap-2 px-2.5 sm:px-6 py-1.5 sm:py-2 bg-white/95 dark:bg-[#09090b]/95 border-b border-slate-200 dark:border-white/[0.08] backdrop-blur-md transition-colors relative">
+      {/* LEFT: Live Learning Metrics Pills */}
+      <div className="w-full sm:w-auto flex items-center gap-1.5 text-xs overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 dark:bg-[#141416] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 font-medium whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+          <span className="tabular-nums">{learnings.length}</span>
+          <span className="text-slate-500 dark:text-zinc-400">{learnings.length === 1 ? 'Note' : 'Notes'}</span>
+        </span>
 
-          return (
-            <div key={cat.id} className="relative group shrink-0 flex items-center">
-              <button
-                type="button"
-                onClick={() => setActiveLearningCategory(cat.id)}
-                title={cat.label}
-                aria-label={cat.label}
-                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap transition-all border shrink-0 ${
-                  isActive
-                    ? `${cat.activeClass} font-bold`
-                    : 'bg-white dark:bg-[#18181b] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 hover:border-slate-300 dark:hover:border-white/20'
-                }`}
-              >
-                <span className="opacity-90 shrink-0">{cat.icon}</span>
-                <span className="hidden sm:inline">{cat.label}</span>
-                {cat.count !== undefined && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums transition-colors ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    {cat.count}
-                  </span>
-                )}
-                {canDelete && (
-                  <span
-                    onClick={e => {
-                      e.stopPropagation();
-                      deleteLearningTrack(cat.id);
-                    }}
-                    role="button"
-                    tabIndex={0}
-                    className="hidden sm:inline-flex opacity-0 group-hover:opacity-60 hover:!opacity-100 p-0.5 -mr-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-opacity cursor-pointer text-slate-400 hover:text-red-500"
-                    title={`Delete track ${cat.label}`}
-                    aria-label={`Delete track ${cat.label}`}
-                  >
-                    <X size={11} />
-                  </span>
-                )}
-              </button>
-            </div>
-          );
-        })}
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 dark:bg-[#141416] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 font-medium whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+          <span className="tabular-nums">{totalHours}h</span>
+          <span className="text-slate-500 dark:text-zinc-400">Logged</span>
+        </span>
+
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 dark:bg-[#141416] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300 font-medium whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="tabular-nums">{currentStreak}d</span>
+          <span className="text-slate-500 dark:text-zinc-400">Streak</span>
+        </span>
       </div>
 
-      {/* Right: Fixed Add Note Button */}
-      <div className="flex items-center shrink-0 pl-1.5 sm:pl-2 bg-white/95 dark:bg-[#121214]/95 backdrop-blur-md z-10">
-        <button
-          type="button"
-          className="inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 shadow-sm shadow-orange-500/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
-          onClick={() => openAddLearningModal()}
-          title="Add Daily Learning Note"
-          aria-label="Add Note"
-        >
-          <Plus size={15} strokeWidth={2.5} className="shrink-0" />
-          <span className="hidden sm:inline">Add Note</span>
-        </button>
+      {/* RIGHT: Track Dropdown, + Add Note, Board | Calendar */}
+      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 flex-wrap sm:ml-auto">
+        {/* Track Dropdown */}
+        <div className="relative" ref={trackMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsTrackOpen(prev => !prev)}
+            aria-haspopup="true"
+            aria-expanded={isTrackOpen}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#141416] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer whitespace-nowrap transition-all"
+            title="Filter by learning track"
+          >
+            <span className="text-orange-500">{activeTrack.icon}</span>
+            <span className="max-w-[140px] truncate">{activeTrack.label}</span>
+            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400">
+              {activeTrack.count}
+            </span>
+            <ChevronDown size={12} className="opacity-70 shrink-0" />
+          </button>
+
+          {isTrackOpen && (
+            <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-60 max-h-72 overflow-y-auto bg-white dark:bg-[#141416] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl z-50 py-1 text-slate-900 dark:text-slate-100">
+              {trackOptions.map(opt => {
+                const isSelected = activeTrack.id.toLowerCase() === opt.id.toLowerCase();
+                return (
+                  <div
+                    key={opt.id}
+                    className={`group flex items-center justify-between px-3 py-1.5 text-xs hover:bg-slate-100 dark:hover:bg-white/5 transition-colors ${
+                      isSelected ? 'text-orange-600 dark:text-orange-400 font-semibold bg-orange-50 dark:bg-orange-500/10' : 'font-medium'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveLearningCategory(opt.id);
+                        setIsTrackOpen(false);
+                      }}
+                      className="flex-1 min-w-0 flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-pointer text-inherit font-inherit"
+                    >
+                      <span className={isSelected ? 'text-orange-500 shrink-0' : 'text-slate-400 shrink-0'}>{opt.icon}</span>
+                      <span className="truncate">{opt.label}</span>
+                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-zinc-400">
+                        {opt.count}
+                      </span>
+                      {opt.canDelete && (
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            deleteLearningTrack(opt.id);
+                          }}
+                          className="p-0.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer bg-transparent border-0"
+                          title={`Delete track ${opt.label}`}
+                          aria-label={`Delete track ${opt.label}`}
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {/* Focus Sprint Bar Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setIsFocusSprintOpen(prev => !prev)}
+            aria-expanded={isFocusSprintOpen}
+            title={isFocusSprintOpen ? 'Hide Focus Sprint bar' : 'Open Focus Sprint timer'}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              isFocusSprintOpen
+                ? 'bg-orange-500/15 border-orange-500/40 text-orange-600 dark:text-orange-400'
+                : 'bg-white dark:bg-[#141416] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5'
+            }`}
+          >
+            <Timer size={13} className={isFocusSprintOpen ? 'text-orange-500' : 'text-slate-400'} />
+            <span className="hidden md:inline">Focus</span>
+          </button>
+
+          {/* + Add Note Button */}
+          <button
+            type="button"
+            className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-orange-500 hover:bg-orange-400 shadow-sm shadow-orange-500/25 transition-all cursor-pointer whitespace-nowrap shrink-0"
+            onClick={() => openAddLearningModal()}
+            title="Add Daily Learning Note"
+            aria-label="Add Note"
+          >
+            <Plus size={14} strokeWidth={2.5} className="shrink-0" />
+            <span className="hidden sm:inline">Add Note</span>
+          </button>
+
+          {/* Board | Table Switcher (RubberSegment) */}
+          <RubberSegment
+            aria-label="Learnings view"
+            size="sm"
+            radius={9}
+            inset={3}
+            equalSlots={false}
+            trackColor={theme === 'dark' ? '#141416' : '#f1f5f9'}
+            thumbColor={theme === 'dark' ? '#27272a' : '#ffffff'}
+            textColor={theme === 'dark' ? '#a1a1aa' : '#64748b'}
+            activeTextColor={theme === 'dark' ? '#fafafa' : '#0f172a'}
+            className="border border-slate-200 dark:border-white/10"
+            value={learningsLayout}
+            onChange={(val) => {
+              if (activeLearningCategory === 'Calendar') setActiveLearningCategory('All');
+              setLearningsLayout(val as 'board' | 'table');
+            }}
+            items={[
+              { value: 'board', label: <span className="hidden sm:inline">Board</span>, icon: <LayoutGrid size={13} /> },
+              { value: 'table', label: <span className="hidden sm:inline">Table</span>, icon: <Table2 size={13} /> },
+            ]}
+          />
+        </div>
       </div>
     </nav>
   );

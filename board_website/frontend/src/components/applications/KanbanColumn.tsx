@@ -4,7 +4,7 @@ import { STAGE_CONFIG } from '../../utils/constants';
 import { ApplicationCard } from './ApplicationCard';
 import { SkeletonColumn } from '../common/SkeletonLoader';
 import { useApp } from '../../context/AppContext';
-import { Bookmark, Send, Users, Trophy, XCircle, Inbox, ChevronDown } from 'lucide-react';
+import { Bookmark, Send, Users, Trophy, XCircle, Inbox, ChevronDown, Plus } from 'lucide-react';
 import { soundEffects } from '../../utils/soundEffects';
 
 interface KanbanColumnProps {
@@ -13,7 +13,7 @@ interface KanbanColumnProps {
 }
 
 export const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, applications }) => {
-  const { moveApplication, toggleBookmark, searchQuery, isDataLoading } = useApp();
+  const { moveApplication, toggleBookmark, openAddAppModal, searchQuery, isDataLoading } = useApp();
   const [isDragOver, setIsDragOver] = useState(false);
   const [isOpen, setIsOpen] = useState(true);
   const isBookmarkColumn = stage === 'Bookmarked';
@@ -89,7 +89,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, applications 
 
   return (
     <section
-      className={`flex flex-col min-w-0 bg-slate-100/70 dark:bg-[#121215] border rounded-2xl ${
+      className={`flex flex-col min-w-0 bg-slate-100/70 dark:bg-[#141416] border rounded-2xl ${
         isBookmarkColumn ? 'p-2' : 'p-2.5'
       } transition-all duration-200 ${
         isOpen ? 'h-full min-h-0' : 'h-fit self-start'
@@ -97,27 +97,46 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, applications 
         isDragOver
           ? isBookmarkColumn
             ? 'border-purple-500/60 ring-2 ring-purple-500/20 bg-purple-50/50 dark:bg-purple-500/10'
-            : 'border-blue-500/60 ring-2 ring-blue-500/20 bg-blue-50/50 dark:bg-indigo-500/10'
-          : 'border-slate-200/90 dark:border-white/10'
+            : 'border-orange-500/60 ring-2 ring-orange-500/20 bg-orange-50/40 dark:bg-orange-500/10'
+          : 'border-slate-200/90 dark:border-white/[0.08]'
       }`}
       data-stage={stage}
     >
       {/* Column Header */}
       <div
         onClick={() => setIsOpen(prev => !prev)}
-        className="shrink-0 flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/80 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/10 backdrop-blur-md shadow-2xs cursor-pointer select-none hover:bg-white dark:hover:bg-white/[0.08] transition-colors"
+        className="shrink-0 flex items-center justify-between px-2.5 py-2 rounded-xl bg-white/85 dark:bg-white/[0.035] border border-slate-200/70 dark:border-white/[0.08] backdrop-blur-md shadow-2xs cursor-pointer select-none hover:bg-white dark:hover:bg-white/[0.06] transition-colors"
       >
-        <div className="flex items-center min-w-0">
-          <h2 className="flex items-center gap-1.5 font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 m-0 truncate">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-1.5 h-3.5 rounded-full shrink-0"
+            style={{ backgroundColor: STAGE_CONFIG[stage].color }}
+            aria-hidden="true"
+          />
+          <h2 className="flex items-center gap-1.5 font-semibold text-xs uppercase tracking-wider text-slate-700 dark:text-zinc-200 m-0 truncate">
             <span style={{ color: STAGE_CONFIG[stage].color }}>{stageIcons[stage]}</span>
             <span className="truncate">{isBookmarkColumn ? 'Bookmarks' : stage}</span>
           </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="inline-flex items-center justify-center min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums bg-slate-100 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 shadow-2xs">
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="inline-flex items-center justify-center min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-slate-100 dark:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-zinc-300">
             {applications.length}
           </span>
+          {!isBookmarkColumn && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openAddAppModal();
+              }}
+              className="p-1 rounded-lg text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-500/10 transition-colors cursor-pointer flex items-center justify-center"
+              title={`Add application to ${stage}`}
+              aria-label={`Add application to ${stage}`}
+            >
+              <Plus size={13} strokeWidth={2.4} />
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
@@ -125,7 +144,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, applications 
               setIsOpen(prev => !prev);
             }}
             className={`p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/10 transition-transform duration-200 cursor-pointer flex items-center justify-center ${
-              isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
+              isOpen ? 'rotate-180 text-orange-600 dark:text-orange-400' : ''
             }`}
             title={isOpen ? `Close ${stage} section` : `Open ${stage} section`}
             aria-expanded={isOpen}
@@ -156,18 +175,23 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, applications 
                   No Bookmarks
                 </div>
                 <div className="text-[10px] opacity-75 mt-0.5 leading-tight">
-                  Drop cards or click ⭐ on cards
+                  Drop cards or click bookmark
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center p-4 text-center rounded-xl border border-dashed border-slate-300/80 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] text-slate-400 dark:text-slate-500 my-1">
-                <Inbox size={22} className="opacity-40 mb-1.5" />
+                <Inbox size={20} className="opacity-40 mb-1.5" />
                 <div className="font-semibold text-xs text-slate-600 dark:text-slate-400">
                   No applications in {stage}
                 </div>
-                <div className="text-[11px] opacity-75 mt-0.5">
-                  Drag cards here or click + Add
-                </div>
+                <button
+                  type="button"
+                  onClick={() => openAddAppModal()}
+                  className="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-orange-600 dark:text-orange-400 bg-orange-500/10 hover:bg-orange-500/15 border border-orange-500/20 transition-colors cursor-pointer"
+                >
+                  <Plus size={12} />
+                  <span>Add application</span>
+                </button>
               </div>
             )
           ) : (

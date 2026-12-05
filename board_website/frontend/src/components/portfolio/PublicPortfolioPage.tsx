@@ -194,7 +194,7 @@ export const PublicPortfolioPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition-all"
             >
               <ArrowLeft size={16} />
-              <span>Back to Job Tracker</span>
+              <span>Back to Tracksey</span>
             </Link>
           </div>
         </div>
@@ -258,7 +258,7 @@ export const PublicPortfolioPage: React.FC = () => {
                 Verified Proof-of-Work
               </div>
               <div className="text-sm font-bold text-white flex items-center gap-1.5">
-                <span>Job Tracker Showcase</span>
+                <span>Tracksey Showcase</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               </div>
             </div>
@@ -936,7 +936,7 @@ export const PublicPortfolioPage: React.FC = () => {
         <footer className="rounded-3xl border border-white/10 bg-white/[0.02] p-6 text-center space-y-3">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full">
             <ShieldCheck size={14} className="text-emerald-400" />
-            <span>Cryptographically Verified Proof-of-Work by Job Tracker Kanban</span>
+            <span>Cryptographically Verified Proof-of-Work by Tracksey Kanban</span>
           </div>
           <p className="text-xs text-slate-400 max-w-xl mx-auto leading-relaxed m-0">
             This portfolio presents verified proof of engineering discipline, coding interview progress, and technical qualifications. Candidate confidential job pipelines and target companies remain protected.

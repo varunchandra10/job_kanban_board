@@ -352,8 +352,8 @@ export const ProfileCareerDataTab: React.FC = () => {
       </div>
 
       {/* Sticky Quick-Jump Navigation Bar */}
-      <div className="sticky top-14 sm:top-16 z-30 py-2 -my-2 bg-slate-50/85 dark:bg-[#0c0d0e]/85 backdrop-blur-md">
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar scrollbar-none p-1 rounded-2xl bg-white/90 dark:bg-[#141417]/90 border border-slate-200/80 dark:border-white/10 shadow-xs">
+      <div className="sticky top-14 sm:top-16 z-30 py-2 -my-2 bg-slate-50/90 dark:bg-[#09090b]/90 backdrop-blur-md">
+        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar scrollbar-none p-1 rounded-2xl bg-white/95 dark:bg-[#141416]/95 border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
           {subSections.map(sec => {
             const Icon = sec.icon;
             const isActive = activeSection === sec.id;

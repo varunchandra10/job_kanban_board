@@ -70,12 +70,13 @@ class PomodoroEngine {
   }
 
   private notify(): void {
-    this.listeners.forEach(fn => fn(this.state));
+    const snapshot = { ...this.state };
+    this.listeners.forEach(fn => fn(snapshot));
   }
 
   public subscribe(listener: (state: PomodoroState) => void): () => void {
     this.listeners.add(listener);
-    listener(this.state);
+    listener({ ...this.state });
     return () => {
       this.listeners.delete(listener);
     };

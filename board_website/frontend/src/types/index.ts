@@ -10,7 +10,10 @@ export interface Application {
   country?: string;
   city?: string;
   date_applied: string;
+  interview_date?: string;
   deadline?: string;
+  created_at?: string;
+  updated_at?: string;
   salary?: string;
   currency?: string;
   jd?: string;

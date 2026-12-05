@@ -3,6 +3,7 @@ import { useLocation, Outlet } from 'react-router-dom';
 import { AppHeader } from './AppHeader';
 import { ApplicationsToolbar } from './ApplicationsToolbar';
 import { LearningsToolbar } from './LearningsToolbar';
+import { DsaToolbar } from './DsaToolbar';
 import { MobileUtilityBar } from './MobileUtilityBar';
 import { ShutdownModal } from '../ui/ShutdownModal';
 import { DriveModal } from '../ui/DriveModal';
@@ -40,28 +41,30 @@ export const AppLayout: React.FC = () => {
 
   const isBoard = location.pathname === '/job-applications' || location.pathname === '/board' || location.pathname === '/applications';
   const isLearnings = location.pathname === '/learnings';
+  const isDsa = location.pathname === '/dsa';
   const isBoardLike = isBoard || isLearnings;
 
   return (
-    <div className={`min-h-screen relative flex flex-col bg-[#fafaf9] dark:bg-[#121214] text-slate-900 dark:text-slate-100 selection:bg-blue-500/20 ${
-      isBoardLike ? 'md:h-screen md:overflow-hidden' : ''
+    <div className={`min-h-screen relative flex flex-col bg-[#fafaf9] dark:bg-[#09090b] text-slate-900 dark:text-slate-100 selection:bg-orange-500/20 ${
+      isBoardLike ? 'lg:h-screen lg:overflow-hidden' : ''
     }`}>
       {/* Background Ambient Glow & Grid Pattern */}
       <div
-        className="absolute top-0 left-0 right-0 h-[600px] pointer-events-none z-0 bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.08)_0%,transparent_60%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(99,102,241,0.15)_0%,transparent_60%)]"
+        className="absolute top-0 left-0 right-0 h-[520px] pointer-events-none z-0 bg-[radial-gradient(circle_at_50%_0%,rgba(249,115,22,0.06)_0%,rgba(56,189,248,0.04)_40%,transparent_65%)] dark:bg-[radial-gradient(circle_at_50%_0%,rgba(249,115,22,0.10)_0%,rgba(56,189,248,0.06)_40%,transparent_65%)]"
         aria-hidden="true"
       />
 
       {/* Unified Sticky Navigation Bar & Second Bar (pinned together across all screen sizes) */}
-      <div className="sticky top-0 z-40 w-full shrink-0 flex flex-col bg-white/95 dark:bg-[#121214]/95 backdrop-blur-xl shadow-xs">
+      <div className="sticky top-0 z-40 w-full shrink-0 flex flex-col bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-xl shadow-xs">
         <AppHeader />
         {isBoard && <ApplicationsToolbar />}
         {isLearnings && <LearningsToolbar />}
+        {isDsa && <DsaToolbar />}
       </div>
 
       {/* Main Content View */}
-      <div className={`flex-1 px-2 sm:px-4 py-3 max-w-[1920px] w-full mx-auto relative z-10 flex flex-col ${
-        isBoardLike ? 'min-h-0 md:overflow-hidden' : ''
+      <div className={`flex-1 px-2.5 sm:px-4 py-3 max-w-[1920px] w-full mx-auto relative z-10 flex flex-col ${
+        isBoardLike ? 'min-h-0 lg:overflow-hidden' : ''
       }`}>
         <ErrorBoundary level="route">
           <Outlet />

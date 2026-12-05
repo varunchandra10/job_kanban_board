@@ -7,6 +7,8 @@ import { AuthModal } from './components/ui/AuthModal';
 import { DriveConsentModal } from './components/ui/DriveConsentModal';
 import { Toast } from './components/ui/Toast';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { TrackseyLoader } from './components/common/TrackseyLoader';
+import { RouteSeoSync } from './utils/seo';
 import {
   SkeletonBoard,
   SkeletonLearningsBoard,
@@ -26,11 +28,8 @@ const TermsPage = React.lazy(() => import('./components/legal/TermsPage'));
 const PublicPortfolioPage = React.lazy(() => import('./components/portfolio/PublicPortfolioPage'));
 
 export const RouteLoadingFallback: React.FC = () => (
-  <div className="flex-1 w-full min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-3">
-    <div className="w-8 h-8 rounded-full border-2 border-blue-600/30 border-t-blue-600 dark:border-indigo-500/30 dark:border-t-indigo-500 animate-spin" />
-    <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-      Loading view...
-    </span>
+  <div className="flex-1 w-full min-h-[50vh] flex flex-col items-center justify-center p-8">
+    <TrackseyLoader size={48} label="Loading Tracksey..." />
   </div>
 );
 
@@ -39,6 +38,7 @@ export const App: React.FC = () => {
 
   return (
     <>
+      <RouteSeoSync />
       <ServerAwakeningLoader />
       <AuthModal />
       <DriveConsentModal />

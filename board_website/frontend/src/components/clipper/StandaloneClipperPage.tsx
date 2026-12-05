@@ -141,6 +141,9 @@ export const StandaloneClipperPage: React.FC = () => {
 
   const handleClose = () => {
     try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'tracksey_clipper_close' }, '*');
+      }
       window.close();
     } catch (_) {}
   };
@@ -260,14 +263,14 @@ export const StandaloneClipperPage: React.FC = () => {
           <Sparkles size={13} />
           <span>+25 XP & Streak Protected 🎯</span>
         </div>
-        <p className="text-xs text-slate-400 mb-4">Auto-closing window in a moment...</p>
+        <p className="text-xs text-slate-400 mb-4">Closing in a moment...</p>
         <div className="flex flex-col sm:flex-row items-center gap-2.5">
           <button
             type="button"
             onClick={handleClose}
             className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-all cursor-pointer border border-white/10"
           >
-            Close Window
+            Close
           </button>
           <a
             href="/job-applications"
@@ -327,7 +330,7 @@ export const StandaloneClipperPage: React.FC = () => {
             Sign In to Clip Jobs
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 max-w-xs">
-            Log in once with your Job Tracker account to link clipped jobs to your personal Kanban board.
+            Log in once with your Tracksey account to link clipped jobs to your personal Kanban board.
           </p>
 
           <form onSubmit={handleLoginSubmit} className="w-full max-w-xs space-y-3 text-left">

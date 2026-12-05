@@ -396,6 +396,7 @@ exports.updateLearning = (req, res, next) => {
     const userId = getEffectiveUserId(req);
     if (!userId) return res.status(401).json({ error: 'Please log in' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid learning ID' });
     const existing = db.prepare('SELECT * FROM learnings WHERE id=? and user_id=?').get(id, userId);
     if (!existing) return res.status(404).json({ error: 'Learning not found' });
 
@@ -430,6 +431,7 @@ exports.deleteLearning = (req, res, next) => {
     const userId = getEffectiveUserId(req);
     if (!userId) return res.status(401).json({ error: 'Please log in' });
     const id = parseInt(req.params.id, 10);
+    if (!id || isNaN(id)) return res.status(400).json({ error: 'Invalid learning ID' });
     db.prepare('DELETE FROM learnings WHERE id=? and user_id=?').run(id, userId);
     res.json({ ok: 1 });
   } catch (err) {

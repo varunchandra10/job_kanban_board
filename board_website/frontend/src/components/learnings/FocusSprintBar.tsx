@@ -9,26 +9,21 @@ import {
   BellOff,
   Trophy,
   Clock,
-  BookMarked,
-  Check,
 } from 'lucide-react';
 
 import { soundEffects } from '../../utils/soundEffects';
 import { pomodoroEngine, PomodoroState } from '../../utils/pomodoroEngine';
+import { AlarmClockCheckIcon } from '../animations/AlarmClockCheckIcon';
 
 export const FocusSprintBar: React.FC = () => {
   const {
     gamification,
-    learnings,
-    dsaProgress,
   } = useApp();
-
-  const solvedDsaCount = Object.values(dsaProgress || {}).filter(p => p.status === 'solved').length;
-  const totalLearningsCount = learnings.length + solvedDsaCount;
 
   // Synced Pomodoro state
   const [pomodoro, setPomodoro] = useState<PomodoroState>(() => pomodoroEngine.getState());
   const [inputMinutes, setInputMinutes] = useState<string>(() => String(pomodoroEngine.getState().selectedMinutes || 25));
+  const isEditingMinutesRef = React.useRef(false);
 
   // Sound preferences synced with centralized Web Audio engine
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEffects.getIsMuted());
@@ -36,7 +31,9 @@ export const FocusSprintBar: React.FC = () => {
   useEffect(() => {
     return pomodoroEngine.subscribe(next => {
       setPomodoro(next);
-      setInputMinutes(String(next.selectedMinutes || 25));
+      if (!isEditingMinutesRef.current) {
+        setInputMinutes(String(next.selectedMinutes || 25));
+      }
     });
   }, []);
 
@@ -53,6 +50,7 @@ export const FocusSprintBar: React.FC = () => {
 
   // Handle user typing minutes (only numbers allowed)
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    isEditingMinutesRef.current = true;
     const raw = e.target.value;
     const sanitized = raw.replace(/[^0-9]/g, ''); // Numbers only
     setInputMinutes(sanitized);
@@ -63,8 +61,17 @@ export const FocusSprintBar: React.FC = () => {
     }
   };
 
+  const handleInputBlur = () => {
+    isEditingMinutesRef.current = false;
+    const parsed = parseInt(inputMinutes, 10);
+    if (isNaN(parsed) || parsed <= 0) {
+      setInputMinutes(String(selectedMinutes || 25));
+    }
+  };
+
   // Start timer
   const handleStartTimer = () => {
+    soundEffects.unlock();
     const parsed = parseInt(inputMinutes, 10) || selectedMinutes || 25;
     if (pomodoro.isPaused) {
       pomodoroEngine.resume();
@@ -72,6 +79,11 @@ export const FocusSprintBar: React.FC = () => {
       pomodoroEngine.start(parsed);
     }
   };
+
+  const recentlyCompleted =
+    !isRunning &&
+    Boolean(pomodoro.lastLoggedSessionId && Date.now() - pomodoro.lastLoggedSessionId < 15000);
+  const showCompletedAlarm = isFinished || recentlyCompleted;
 
   // Stop / Pause timer
   const handleStopTimer = () => {
@@ -124,7 +136,7 @@ export const FocusSprintBar: React.FC = () => {
         )}
 
         {/* Group A: Streak & Progress Stats (Left) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 flex-wrap">
           {/* 1. [fire emoji 0d] */}
           <div
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/25 text-orange-600 dark:text-orange-400 text-xs font-black shadow-2xs shrink-0"
@@ -135,41 +147,6 @@ export const FocusSprintBar: React.FC = () => {
               {gamification.streak}<span className="text-orange-600 dark:text-orange-400 font-extrabold ml-0.5">d</span>
             </span>
           </div>
-
-          {/* Streak Quest Safeguard Pill */}
-          {gamification.todayCompleted ? (
-            <div
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold shadow-2xs shrink-0 select-none"
-              title="Today's streak goals complete: 1+ job application & 1+ study topic logged!"
-            >
-              <Check size={11} strokeWidth={3} />
-              <span className="hidden sm:inline">Streak Safe</span>
-            </div>
-          ) : !gamification.todayHasApp && gamification.todayHasStudy ? (
-            <div
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-[11px] font-bold shadow-2xs shrink-0 select-none"
-              title="Studied today! Apply to at least 1 job before midnight to keep your streak."
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>1 Job Needed</span>
-            </div>
-          ) : gamification.todayHasApp && !gamification.todayHasStudy ? (
-            <div
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-[11px] font-bold shadow-2xs shrink-0 select-none"
-              title="Applied today! Study at least 1 topic or solve 1 DSA before midnight to keep your streak."
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>1 Topic Needed</span>
-            </div>
-          ) : (
-            <div
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-[11px] font-bold shadow-2xs shrink-0 select-none"
-              title="Both goals needed today! Apply to 1+ job and study 1+ topic/DSA before midnight."
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-              <span>Job &amp; Topic Needed</span>
-            </div>
-          )}
 
           {/* 2. [trophy emoji: days] */}
           <div
@@ -192,21 +169,10 @@ export const FocusSprintBar: React.FC = () => {
               {totalHours}h
             </span>
           </div>
-
-          {/* 4. [note emoji: no.of notes] */}
-          <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 text-xs shadow-2xs shrink-0"
-            title={`Total Logged Learnings (${learnings.length} Notes + ${solvedDsaCount} DSA Solved)`}
-          >
-            <BookMarked size={13} className="text-purple-500 shrink-0" />
-            <span className="font-black text-slate-800 dark:text-slate-100 tabular-nums">
-              {totalLearningsCount}
-            </span>
-          </div>
         </div>
 
         {/* Group B: Focus Pomodoro Timer & Action Controls (Right) */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
+        <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
           {/* Timer: Subsection */}
           <div className="flex items-center bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 rounded-xl p-0.5 sm:p-1 shadow-inner shrink-0">
             <div className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5">
@@ -221,6 +187,7 @@ export const FocusSprintBar: React.FC = () => {
                   value={inputMinutes}
                   disabled={isRunning}
                   onChange={handleInputChange}
+                  onBlur={handleInputBlur}
                   title="Enter timer duration in minutes (numbers only, e.g. 45 or 50)"
                   placeholder="45"
                   className="w-8 sm:w-10 h-6 text-center font-black text-xs bg-white dark:bg-[#1a1b1f] border border-slate-200 dark:border-white/10 rounded-md text-slate-900 dark:text-white outline-none focus:ring-1 focus:ring-orange-500 disabled:opacity-60 shadow-2xs"
@@ -233,13 +200,16 @@ export const FocusSprintBar: React.FC = () => {
 
             <div
               className={`flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 rounded-lg font-mono text-xs sm:text-sm font-black tabular-nums tracking-wider transition-all ${
-                isFinished
-                  ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 animate-pulse'
+                showCompletedAlarm
+                  ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                   : isRunning
                   ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.18)]'
                   : 'text-slate-700 dark:text-slate-200'
               }`}
             >
+              {showCompletedAlarm && (
+                <AlarmClockCheckIcon size={16} className="text-emerald-500 shrink-0" />
+              )}
               <span>{timeFormatted}</span>
               {isRunning && (
                 <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-orange-500 animate-pulse shadow-[0_0_6px_rgba(249,115,22,0.8)] shrink-0" />
@@ -249,28 +219,38 @@ export const FocusSprintBar: React.FC = () => {
 
           {/* Controls Container: [start emoji] [reset emoji] [bell emoji] */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            {/* 6. [start emoji] */}
+            {/* 6. [start / stop / resume icon-only] */}
             {isRunning ? (
               <button
                 type="button"
                 onClick={handleStopTimer}
-                className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all shadow-sm bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-rose-500/25 active:scale-95 shrink-0"
+                className="inline-flex items-center justify-center p-1.5 rounded-xl cursor-pointer transition-all shadow-sm bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-rose-500/25 active:scale-95 shrink-0"
                 title="Stop timer countdown"
+                aria-label="Stop timer"
               >
-                <Square size={11} className="fill-current shrink-0" />
-                <span>Stop</span>
+                <Square size={13} className="fill-current shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleStartTimer}
-                className="flex items-center justify-center gap-1 px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all shadow-sm bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:brightness-105 text-white shadow-orange-500/25 active:scale-95 shrink-0"
-                title="Start timer countdown"
+                className="inline-flex items-center justify-center p-1.5 rounded-xl cursor-pointer transition-all shadow-sm bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:brightness-105 text-white shadow-orange-500/25 active:scale-95 shrink-0"
+                title={
+                  isFinished
+                    ? 'Restart timer'
+                    : timeLeft < (parseInt(inputMinutes, 10) || 45) * 60 && timeLeft > 0
+                    ? 'Resume timer'
+                    : 'Start timer'
+                }
+                aria-label={
+                  isFinished
+                    ? 'Restart timer'
+                    : timeLeft < (parseInt(inputMinutes, 10) || 45) * 60 && timeLeft > 0
+                    ? 'Resume timer'
+                    : 'Start timer'
+                }
               >
-                <Play size={11} className="fill-current shrink-0" />
-                <span>
-                  {isFinished ? 'Restart' : timeLeft < (parseInt(inputMinutes, 10) || 45) * 60 && timeLeft > 0 ? 'Resume' : 'Start'}
-                </span>
+                <Play size={13} className="fill-current shrink-0" />
               </button>
             )}
 
