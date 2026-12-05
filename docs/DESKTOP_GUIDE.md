@@ -1,26 +1,14 @@
-# 💻 Job Tracker Desktop Guide
+# 💻 Tracksey Desktop Guide
 
-This guide covers features, options, and data management for the native Windows Desktop version of **Job Tracker**.
+This guide covers features, options, and data management for the native **Tracksey** desktop application across **Windows, macOS, and Linux**.
 
 ---
 
 ## 1. Installation & Editions
 
-Choose between the recommended installer or zero-install portable edition:
-
-<p align="left">
-  <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Setup.exe">
-    <img src="https://img.shields.io/badge/🚀_DOWNLOAD_INSTALLER-Job--Tracker--Setup.exe-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Job-Tracker-Setup.exe" height="42" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/JobTracker.exe">
-    <img src="https://img.shields.io/badge/⚡_DOWNLOAD_PORTABLE-JobTracker.exe-2EA44F?style=for-the-badge&logo=windows&logoColor=white" alt="Download JobTracker.exe" height="42" />
-  </a>
-</p>
-
-- **Installer (`Job-Tracker-Setup.exe`)**: 1-click installer that sets up Desktop and Start Menu shortcuts, protocol associations, and clean uninstaller support.
-- **Portable App (`JobTracker.exe`)**: Standalone executable. Run directly from any folder or USB drive with zero installation.
-- **ZIP Bundle (`Job-Tracker-Windows.zip`)**: Contains both executable options, uninstaller, and documentation.
+- **Windows:** [**`Job-Tracker-Setup.exe`**](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Setup.exe) (1-Click Installer), [**`JobTracker.exe`**](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/JobTracker.exe) (Portable), or [**`Job-Tracker-Windows.zip`**](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Windows.zip).
+- **macOS (Intel & Apple Silicon):** Download `.dmg` from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
+- **Linux / Ubuntu:** Download `.deb` or `.AppImage` from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
 
 ---
 
@@ -82,8 +70,8 @@ If you log in with your email account (via email/password or Google OAuth), the 
 
 To compile your own desktop executable:
 
-1. **Prerequisites**: Node.js (v20+), Rust & Cargo, and Visual Studio C++ Build Tools (`vswhere` auto-detected).
-2. **Automated One-Command Build**:
+1. **Prerequisites**: Node.js (v22+), Rust & Cargo, and platform C++/WebView build tools.
+2. **Automated One-Command Build (Windows)**:
    ```bash
    npm run build:desktop
    ```

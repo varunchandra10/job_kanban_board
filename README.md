@@ -170,10 +170,8 @@ This single command automatically updates:
 ## 📖 Documentation Index
 
 - **[Architecture & Security Guide](docs/ARCHITECTURE.md)**: System topology, context breakdown, database pragmas, and cryptographic models.
-- **[Installation Manual](docs/INSTALLATION.md)**: Setup guides for Windows desktop, local dev servers, and cloud deployments.
-- **[Desktop User Guide](docs/DESKTOP_GUIDE.md)**: Windows shortcuts, offline mode, custom folder paths, and Google Drive mirroring.
-- **[Full-Stack SDE Assessment Report](brain/fullstack_sde_hardening_assessment_report.md)**: Production readiness audit and performance benchmarks.
-- **[Changelog](CHANGELOG.md)**: Complete version history and release notes.
+- **[Installation Manual](docs/INSTALLATION.md)**: Setup guides for Windows, macOS & Linux desktop, local dev servers, and cloud deployments.
+- **[Desktop User Guide](docs/DESKTOP_GUIDE.md)**: Cross-platform shortcuts, offline mode, custom folder paths, and Google Drive mirroring.
 
 ---
 

@@ -1,6 +1,6 @@
-# 🏗️ Job Tracker Architecture Documentation
+# 🏗️ Tracksey Architecture Documentation
 
-This document outlines the high-level system architecture, component relationships, data flow, low-latency engineering, and security isolation models for **Job Tracker**.
+This document outlines the high-level system architecture, component relationships, data flow, low-latency engineering, and security isolation models for **Tracksey**.
 
 ---
 
@@ -13,7 +13,7 @@ flowchart TD
         DESK["💻 Native Desktop Shell (Tauri v2 + Rust)"]
     end
 
-    subgraph Frontend ["Frontend App (React 19 + TypeScript Strict + Vite)"]
+    subgraph Frontend ["Frontend App (React 18 + TypeScript Strict + Vite 6)"]
         subgraph Context_Layer ["4 Decomposed Domain Contexts"]
             AUTH_CTX["🔑 AuthContext (Session, JWT)"]
             APP_CTX["📋 ApplicationsContext (CRUD, Drag-and-Drop)"]

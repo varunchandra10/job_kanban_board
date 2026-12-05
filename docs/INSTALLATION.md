@@ -1,6 +1,6 @@
-# 🚀 Job Tracker Installation & Setup Guide
+# 🚀 Tracksey Installation & Setup Guide
 
-Welcome to the **Job Tracker** installation manual. Choose your preferred installation target below:
+Welcome to the **Tracksey** installation manual. Choose your preferred installation target below:
 
 ---
 
@@ -8,42 +8,33 @@ Welcome to the **Job Tracker** installation manual. Choose your preferred instal
 
 | Target | Who Is This For? | How to Install |
 | :--- | :--- | :--- |
-| **💻 Windows Desktop App** | Regular Users | [Download & Install .exe](#1-windows-desktop-app-installation) |
+| **💻 Desktop App (Win · Mac · Linux)** | Regular Users | [Download & Install](#1-desktop-app-installation-windows--macos--linux) |
 | **🌐 Local Web Server** | Developers / Self-Hosters | [Run Locally with Node.js](#2-local-web-application-setup) |
 | **☁️ Cloud Deployment** | Cloud Hosting | [Deploy to Vercel](#3-cloud-deployment-vercel) |
 | **🛠️ Compile from Source** | Developers / Contributors | [Build Tauri App from Source](#4-building-the-desktop-app-from-source) |
 
 ---
 
-## 1. Windows Desktop App Installation
+## 1. Desktop App Installation (Windows · macOS · Linux)
 
-The desktop edition is a lightweight, privacy-focused native application for Windows 10 & 11 with an embedded local SQLite database and dual storage engine.
+The desktop edition is a lightweight, privacy-focused native application powered by Tauri v2 with an embedded local SQLite database and dual storage engine.
 
-### Choose Your Edition
+### Windows
+- **Option A: 1-Click Installer ([`Job-Tracker-Setup.exe`](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Setup.exe))** — Installs Tracksey, adds Start Menu and Desktop shortcuts, and registers `jobtracker://`.
+- **Option B: Portable ZIP ([`Job-Tracker-Windows.zip`](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Windows.zip)) / [`JobTracker.exe`](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/JobTracker.exe)** — Extract and run directly without installation.
+- *SmartScreen note:* If Windows displays *"Windows protected your PC"*, click **More info** &rarr; **Run anyway**.
 
-<p align="left">
-  <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Setup.exe">
-    <img src="https://img.shields.io/badge/🚀_DOWNLOAD_INSTALLER-Job--Tracker--Setup.exe_(RECOMMENDED)-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Job-Tracker-Setup.exe" height="42" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/JobTracker.exe">
-    <img src="https://img.shields.io/badge/⚡_DOWNLOAD_PORTABLE-JobTracker.exe_(ZERO_INSTALL)-2EA44F?style=for-the-badge&logo=windows&logoColor=white" alt="Download JobTracker.exe" height="42" />
-  </a>
-</p>
+### macOS (Intel & Apple Silicon)
+1. Download the `.dmg` installer (`x86_64` or `aarch64`) from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
+2. Drag **Tracksey** into **Applications**.
+3. *Gatekeeper note:* On first launch for unsigned builds, **Right-click → Open** (or run `xattr -cr /Applications/Tracksey.app`).
 
-* **Option A: 1-Click Installer (`Job-Tracker-Setup.exe`)**:
-  - Run the setup executable. Job Tracker installs immediately, adds Start Menu and Desktop shortcuts, and registers file/protocol associations (`jobtracker://`).
-* **Option B: Portable ZIP Package ([`Job-Tracker-Windows.zip`](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Windows.zip))**:
-  - Extract the ZIP and run `JobTracker.exe` directly without installation.
-  - Contains `Job-Tracker-Setup.exe`, `JobTracker.exe`, `README.txt`, and `Uninstall-Job-Tracker.bat`.
+### Linux / Ubuntu
+1. Download the `.deb` or `.AppImage` package from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
+2. Install `.deb` via `sudo apt install ./Tracksey_*.deb` or run the `.AppImage` (`chmod +x *.AppImage`).
 
-### Windows SmartScreen Note
-If Windows SmartScreen displays *"Windows protected your PC"*:
-1. Click **More info**.
-2. Click **Run anyway** *(standard notification for newly compiled independent software without an enterprise certificate)*.
-
-> 🔒 **Privacy Guarantee & Secondary Drive Storage**:
-> All applications and database records are kept privately on your computer. You can also customize your document storage path to any secondary drive (e.g. `D:\JobTracker` or `E:\`) via the **"Change / Browse"** button in any application modal to protect against system drive issues. Seamless 1-Click Two-Way Sync to your personal Google Drive is also available whenever needed!
+> 🔒 **Privacy Guarantee & Custom Local Storage**:
+> All applications and database records are kept privately on your computer. You can customize your document storage path to any directory or secondary drive via **"Change / Browse"** in any application modal, or mirror documents to Google Drive in one click.
 
 ---
 
@@ -52,7 +43,7 @@ If Windows SmartScreen displays *"Windows protected your PC"*:
 Run the full-stack web application locally in your browser.
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) v20.0.0 or higher
+- [Node.js](https://nodejs.org/) v22.0.0 or higher
 - Git
 
 ### Step-by-Step Setup
@@ -85,7 +76,7 @@ Run the full-stack web application locally in your browser.
    ```bash
    node board_website/backend/tests/run_all_tests.js
    ```
-   *Executes 36 automated unit & regression suites verifying auth, SQLite WAL mode, bundle budgets, and strict types.*
+   *Executes all 37 automated unit & regression suites verifying auth, SQLite WAL mode, bundle budgets, and strict types.*
 
 ---
 
@@ -113,20 +104,19 @@ The web edition is optimized for serverless edge deployment on Vercel:
 To compile your own standalone Windows desktop installer:
 
 ### Prerequisites
-- [Rust & Cargo](https://rustup.rs/) (stable MSVC toolchain)
-- Visual Studio C++ Build Tools (`vswhere` auto-detected)
-- Node.js (v20+)
+- [Rust & Cargo](https://rustup.rs/) (stable toolchain)
+- Platform C++/WebView toolchain (Visual Studio Build Tools on Windows; Xcode CLT on macOS; `libwebkit2gtk-4.1-dev` on Ubuntu/Linux)
+- Node.js (v22+)
 
-### One-Command Desktop Build
+### One-Command Desktop Build (Windows)
 From the workspace root, run:
 ```bash
 npm run build:desktop
 ```
 This automated pipeline:
-1. Compiles the React 19 frontend with strict type checking and route code-splitting.
+1. Compiles the React 18 frontend with strict type checking and route code-splitting.
 2. Synchronizes static build assets into `desktop_app/src-tauri/dist/`.
 3. Compiles the native Rust binary via `cargo build --release`.
-4. Packages and outputs the fresh binaries directly into `install_apps/`:
-   - `install_apps/Job-Tracker-Setup.exe` (1-Click Installer)
-   - `install_apps/JobTracker.exe` (Portable Binary)
-   - `install_apps/Job-Tracker-Windows.zip` (Portable ZIP Package)
+4. Packages and outputs the fresh binaries directly into `install_apps/`.
+
+On macOS or Linux, run `npm run build:web` followed by `npm run tauri build` to generate `.dmg` / `.app` or `.deb` / `.AppImage` bundles.

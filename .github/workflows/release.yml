@@ -82,7 +82,7 @@ jobs:
           projectPath: desktop_app
           tagName: ${{ github.ref_name }}
           releaseName: 'Tracksey Desktop ${{ github.ref_name }}'
-          releaseBody: 'Production release for Tracksey Desktop (Windows, macOS & Linux). See [CHANGELOG.md](https://github.com/varunchandra10/job_kanban_board/blob/main/CHANGELOG.md) for detailed notes.'
+          releaseBody: 'Production release for Tracksey Desktop (Windows, macOS & Linux).'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
