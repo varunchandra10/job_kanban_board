@@ -1,10 +1,10 @@
 ================================================================================
-               JOB TRACKER - WINDOWS DESKTOP EDITION
+                 TRACKSEY - DESKTOP EDITION (v3.0)
 ================================================================================
 
-Welcome to Job Tracker for Windows! This package provides everything you need to
-track your job applications, tailored resumes, and daily interview prep offline
-or seamlessly synced with the cloud.
+Welcome to Tracksey! This folder contains the Windows desktop packages.
+For macOS (.dmg) and Linux/Ubuntu (.deb / .AppImage), download directly from:
+  https://github.com/varunchandra10/job_kanban_board/releases/latest
 
 --------------------------------------------------------------------------------
 📦 PACKAGE CONTENTS & CHOICES

@@ -1,6 +1,6 @@
-# Job Tracker Kanban Board — Full-Stack Web Workspace
+# Tracksey — Full-Stack Web Workspace
 
-A high-performance job application and career tracking web application built with a React 19 + TypeScript (strict null-safety) frontend and a modular Node.js/Express SQLite (WAL mode) / Turso Edge backend.
+A high-performance job application and career consistency web application built with a React 18 + TypeScript (strict mode) componentized frontend and a modular Node.js/Express 5 + SQLite (WAL mode) / Turso Edge backend.
 
 ---
 
@@ -11,7 +11,7 @@ board_website/
 ├── backend/                       # Express REST API Server
 │   ├── backups/                   # Automatic daily database backups
 │   ├── documents/                 # Uploaded resumes & cover letters (local storage)
-│   ├── tests/                     # 36 automated unit & regression test suites
+│   ├── tests/                     # 37 automated unit & regression test suites
 │   │   ├── run_all_tests.js       # Master automated test harness runner
 │   │   ├── test_applications_move_reordering.js
 │   │   ├── test_crypto_scrypt_timing_safe.js
@@ -30,7 +30,7 @@ board_website/
 │   ├── server.js                  # HTTP server entrypoint
 │   └── .env                       # Backend environment configuration
 │
-├── frontend/                      # Modern React 19 + Vite SPA
+├── frontend/                      # Modern React 18 + Vite 6 SPA
 │   ├── public/                    # Static icons, manifest, favicon
 │   ├── src/
 │   │   ├── components/            # Applications board, calendar, learnings, DSA, profile
@@ -107,7 +107,7 @@ npm run dev
 ```bash
 node backend/tests/run_all_tests.js
 ```
-Runs all 36 test suites covering authentication, SQLite WAL mode, dual-column drag-and-drop moves, bundle budgets, and strict TypeScript compilation.
+Runs all 37 test suites covering authentication, SQLite WAL mode, dual-column drag-and-drop moves, bundle budgets, and strict TypeScript compilation.
 
 ---
 

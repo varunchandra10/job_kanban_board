@@ -1,39 +1,43 @@
-# 💼 Job Tracker — Modern Career OS & Kanban System
+# 💼 Tracksey — Job Application & Career Consistency Hub
 
-[![Node.js >=20](https://img.shields.io/badge/Node.js-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
-[![React 19](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev/)
+[![Node.js >=22](https://img.shields.io/badge/Node.js-%3E%3D22-brightgreen.svg)](https://nodejs.org/)
+[![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev/)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict%205.x-blue.svg)](https://www.typescriptlang.org/)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2%20(Rust)-24c8db.svg)](https://tauri.app/)
 [![SQLite WAL](https://img.shields.io/badge/Database-SQLite%203%20WAL%20%7C%20Turso-003B57.svg)](https://sqlite.org/)
-[![Bundle Size](https://img.shields.io/badge/Bundle-206%20kB%20(-78%25)-blueviolet.svg)](board_website/frontend/dist)
 [![Upload Guardian](https://img.shields.io/badge/Uploads-Tiered%20PDF%20Compression-2EA44F.svg)](board_website/frontend/src/utils/pdfCompressor.ts)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20Desktop%20%7C%20Web%20Browser-orange.svg)]()
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-orange.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A high-performance, privacy-focused **Job Application Tracker & Career Management Hub** engineered with an interactive Kanban pipeline, 12-topic DSA interview prep suite, daily learning logs, focus Pomodoro timer, streak gamification, dual storage engine (Local Database & 1-Click Google Drive), bank-grade AES-256-GCM encryption, and native Windows desktop support.
+A high-performance, privacy-focused **Job Application Tracker & Career Management Hub** engineered with an interactive Kanban pipeline, **1-Click Universal Job Clipper** (in-page floating modal), **1-4-7 Spaced Repetition DSA Practice**, daily engineering learnings, Pomodoro focus sprints with Web Audio sound presets, streak gamification, dual storage (Local Database & 1-Click Google Drive), AES-256-GCM encryption, and cross-platform **Windows, macOS & Linux** desktop apps.
 
 ---
 
 <div align="center">
 
-## 📥 Get Job Tracker for Windows
+## 📥 Get Tracksey Desktop (Windows · macOS · Linux)
 
-Choose the edition that best fits your workflow:
+Choose the edition for your operating system:
 
 <br/>
 
 <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Setup.exe">
-  <img src="https://img.shields.io/badge/🚀_DOWNLOAD_INSTALLER-Job--Tracker--Setup.exe_(RECOMMENDED)-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Job-Tracker-Setup.exe" height="48" />
+  <img src="https://img.shields.io/badge/🚀_WINDOWS_INSTALLER-Job--Tracker--Setup.exe-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download Job-Tracker-Setup.exe" height="44" />
 </a>
 &nbsp;&nbsp;
 <a href="https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/JobTracker.exe">
-  <img src="https://img.shields.io/badge/⚡_DOWNLOAD_PORTABLE-JobTracker.exe_(ZERO_INSTALL)-2EA44F?style=for-the-badge&logo=windows&logoColor=white" alt="Download JobTracker.exe Portable" height="48" />
+  <img src="https://img.shields.io/badge/⚡_WINDOWS_PORTABLE-JobTracker.exe-2EA44F?style=for-the-badge&logo=windows&logoColor=white" alt="Download JobTracker.exe Portable" height="44" />
+</a>
+&nbsp;&nbsp;
+<a href="https://github.com/varunchandra10/job_kanban_board/releases/latest">
+  <img src="https://img.shields.io/badge/🍎_macOS_&_🐧_LINUX-GitHub_Releases_(.dmg_/_deb_/_AppImage)-181717?style=for-the-badge&logo=github&logoColor=white" alt="Download macOS & Linux from GitHub Releases" height="44" />
 </a>
 
 <br/><br/>
 
-[![Download Full ZIP Bundle](https://img.shields.io/badge/Full_ZIP_Bundle-Job--Tracker--Windows.zip-8A2BE2?style=flat-square&logo=archive&logoColor=white)](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Windows.zip)
-[![GitHub Releases](https://img.shields.io/badge/Releases-Latest_Builds-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/varunchandra10/job_kanban_board/releases)
+[![Download Windows ZIP Bundle](https://img.shields.io/badge/Windows_ZIP_Bundle-Job--Tracker--Windows.zip-8A2BE2?style=flat-square&logo=archive&logoColor=white)](https://github.com/varunchandra10/job_kanban_board/raw/refs/heads/main/install_apps/Job-Tracker-Windows.zip)
+[![GitHub Releases](https://img.shields.io/badge/Releases-All_Platforms-0078D4?style=flat-square&logo=github&logoColor=white)](https://github.com/varunchandra10/job_kanban_board/releases)
+[![Web App](https://img.shields.io/badge/Web_App-kanban--board--job.vercel.app-F97316?style=flat-square&logo=vercel&logoColor=white)](https://kanban-board-job.vercel.app)
 [![Installation Guide](https://img.shields.io/badge/Docs-Installation_Guide-2EA44F?style=flat-square&logo=gitbook&logoColor=white)](docs/INSTALLATION.md)
 [![Desktop Guide](https://img.shields.io/badge/Docs-Desktop_Guide-FFA500?style=flat-square&logo=gitbook&logoColor=white)](docs/DESKTOP_GUIDE.md)
 [![Architecture Guide](https://img.shields.io/badge/Docs-Architecture_Guide-6F42C1?style=flat-square&logo=gitbook&logoColor=white)](docs/ARCHITECTURE.md)
@@ -42,18 +46,21 @@ Choose the edition that best fits your workflow:
 
 ---
 
-## ⚡ Quick Start: Choose Your Windows Setup
+## ⚡ Quick Start: Desktop Setup
 
-### Option A: 1-Click Installer (Recommended)
-1. Download [**`Job-Tracker-Setup.exe`**](install_apps/Job-Tracker-Setup.exe).
-2. Double-click `Job-Tracker-Setup.exe` to install.
-3. Automatically sets up Desktop and Start Menu shortcuts, registers custom protocol handlers (`jobtracker://`), and launches instantly.
+### Windows
+- **1-Click Installer (Recommended):** Download [**`Job-Tracker-Setup.exe`**](install_apps/Job-Tracker-Setup.exe) and double-click to install with shortcuts and `jobtracker://` protocol support.
+- **Standalone Portable App:** Download [**`JobTracker.exe`**](install_apps/JobTracker.exe) or [**`Job-Tracker-Windows.zip`**](install_apps/Job-Tracker-Windows.zip) and run from any folder.
+- *SmartScreen note:* If Windows displays *"Windows protected your PC"*, click **More info** &rarr; **Run anyway**.
 
-### Option B: Standalone Portable App
-1. Download [**`JobTracker.exe`**](install_apps/JobTracker.exe) or download [**`Job-Tracker-Windows.zip`**](install_apps/Job-Tracker-Windows.zip).
-2. Extract and run `JobTracker.exe` directly from any folder or USB drive — zero installation required!
+### macOS (Intel & Apple Silicon)
+1. Download the `.dmg` installer (`x86_64` or `aarch64`) from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
+2. Drag **Tracksey** into **Applications**.
+3. *Gatekeeper note:* On first launch for unsigned builds, **Right-click → Open** (or run `xattr -cr /Applications/Tracksey.app`).
 
-> **Note on Windows SmartScreen**: If Windows displays *"Windows protected your PC"*, click **More info** &rarr; **Run anyway**. *(Standard notification for newly built independent software without an enterprise code-signing certificate).*
+### Linux / Ubuntu
+1. Download the `.deb` or `.AppImage` package from [**GitHub Releases**](https://github.com/varunchandra10/job_kanban_board/releases/latest).
+2. Install `.deb` with `sudo apt install ./Tracksey_*.deb` or mark `.AppImage` executable (`chmod +x *.AppImage`).
 
 ---
 
@@ -108,10 +115,10 @@ Choose the edition that best fits your workflow:
 
 | Layer | Technologies | Key Optimizations |
 | :--- | :--- | :--- |
-| **Desktop Shell** | [Tauri v2](https://tauri.app/) (Rust 2024, WebView2) | Sub-millisecond IPC, 1-Click installer generator, offline local SQLite, startup base URL alignment (`127.0.0.1:3000`) |
-| **Frontend SPA** | [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/) (Strict), [Vite 6](https://vitejs.dev/) | Code-split entry bundle (**206 kB**, slashed from 302 kB), lazy-loaded modals (`ApplicationModal`, `FollowUpModal`, `LearningModal`, `JobClipperModal`), 4 domain contexts |
-| **Styling & UI** | [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/) | Clean dark/light themes, accessible modal overlays with scroll locking |
-| **Backend API** | Node.js >=20, Express 5 | RFC 7807 error envelopes, strict CORS, HSTS, `trust proxy = 1` for Vercel edge IP forwarding, scoped JSON limits (2 MB / 50 MB) |
+| **Desktop Shell** | [Tauri v2](https://tauri.app/) (Rust 2024, WebView2 / WKWebView / WebKitGTK) | Cross-platform Windows, macOS & Linux builds, offline local SQLite, custom storage folder picker |
+| **Frontend SPA** | [React 18](https://react.dev/), [TypeScript](https://www.typescriptlang.org/) (Strict), [Vite 6](https://vitejs.dev/) | Componentized feature modules, lazy-loaded routes & modals, 4 domain contexts, Web Audio sound presets |
+| **Styling & UI** | [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/) | Obsidian dark & light themes, `Plus Jakarta Sans`, `RubberSegment` & `TrackseyLoader` |
+| **Backend API** | Node.js >=22, Express 5 | RFC 7807 error envelopes, strict CORS, HSTS, `trust proxy = 1`, scoped JSON limits |
 | **Database** | SQLite 3 (WAL mode) / [Turso Edge LibSQL](https://turso.tech/) | `busy_timeout=5000ms`, `synchronous=NORMAL`, 64 MB memory cache, composite indexes (`idx_apps_user_order`, `idx_apps_user_pos`, `idx_learn_user_date`) |
 | **Security & Auth** | JWT HMAC-SHA256, scrypt, AES-256-GCM | Proactive token freshness detection, automatic 401 logout protection, decoupled credential keys |
 
@@ -120,8 +127,8 @@ Choose the edition that best fits your workflow:
 ## 🚀 Developer Quick Start
 
 ### 1. Prerequisites
-- **Node.js >= 20.x** & **npm**
-- **Rust & Cargo** (only required if building the desktop `.exe` from source)
+- **Node.js >= 22.x** & **npm**
+- **Rust & Cargo** (only required if building the Tauri desktop app from source)
 
 ### 2. Installation
 ```bash
@@ -146,7 +153,7 @@ npm run dev
 ```bash
 node board_website/backend/tests/run_all_tests.js
 ```
-*Executes all 36 unit and regression test suites with 100% pass verification.*
+*Executes all 37 unit and regression test suites with 100% pass verification.*
 
 ### 5. Compiling Desktop Executables (`install_apps/`)
 To rebuild the frontend, embed it into the Tauri release binary, and package the installer into `install_apps/`:

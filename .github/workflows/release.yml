@@ -65,11 +65,11 @@ jobs:
           npm ci || npm install
           npm --prefix desktop_app install
 
-      - name: Headless Export & Permissions Verification
-        run: cargo test --manifest-path desktop_app/src-tauri/Cargo.toml -- --nocapture
-
       - name: Build Web Assets
         run: npm run build:web
+
+      - name: Headless Export & Permissions Verification
+        run: cargo test --manifest-path desktop_app/src-tauri/Cargo.toml -- --nocapture
 
       - name: Build & Publish Release Assets
         uses: tauri-apps/tauri-action@v0
@@ -81,8 +81,8 @@ jobs:
         with:
           projectPath: desktop_app
           tagName: ${{ github.ref_name }}
-          releaseName: 'Job Tracker Desktop ${{ github.ref_name }}'
-          releaseBody: 'Production release for Job Tracker Desktop. See [CHANGELOG.md](https://github.com/varunchandra10/job_kanban_board/blob/main/CHANGELOG.md) for detailed notes.'
+          releaseName: 'Tracksey Desktop ${{ github.ref_name }}'
+          releaseBody: 'Production release for Tracksey Desktop (Windows, macOS & Linux). See [CHANGELOG.md](https://github.com/varunchandra10/job_kanban_board/blob/main/CHANGELOG.md) for detailed notes.'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
